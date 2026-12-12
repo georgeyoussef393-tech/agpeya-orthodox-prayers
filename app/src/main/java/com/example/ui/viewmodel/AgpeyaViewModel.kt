@@ -176,6 +176,14 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     private val _scheduledAlarmsList = MutableStateFlow<List<com.example.alarm.ScheduledPrayerAlarmInfo>>(emptyList())
     val scheduledAlarmsList: StateFlow<List<com.example.alarm.ScheduledPrayerAlarmInfo>> = _scheduledAlarmsList.asStateFlow()
 
+    private val _locationPrayerState = MutableStateFlow(
+        com.example.location.AgpeyaLocationManager.getSavedLocationState(application)
+    )
+    val locationPrayerState: StateFlow<com.example.location.LocationPrayerState> = _locationPrayerState.asStateFlow()
+
+    private val _isLocationSyncing = MutableStateFlow(false)
+    val isLocationSyncing: StateFlow<Boolean> = _isLocationSyncing.asStateFlow()
+
     init {
         val db = AgpeyaDatabase.getDatabase(application)
         repository = AgpeyaRepository(db.prayerLogDao(), application)
@@ -208,6 +216,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             isSystemBroadcast = false
         )
         _timezoneSyncResult.value = tzResult
+        _locationPrayerState.value = com.example.location.AgpeyaLocationManager.getSavedLocationState(application)
 
         syncStatus = repository.syncManager.syncStatus
         syncKey = repository.syncManager.syncKey
@@ -218,6 +227,12 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         _isGoogleSignedIn.value = repository.syncManager.isGoogleSignedIn()
 
         loadAlarmSettings()
+
+        if (_locationPrayerState.value.isLocationBasedEnabled &&
+            com.example.location.AgpeyaLocationManager.hasLocationPermission(application)
+        ) {
+            syncLocationAndPrayerTimes(useDeviceGps = true)
+        }
 
         allLogs = repository.getAllLogs().stateIn(
             viewModelScope,
@@ -525,6 +540,18 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             repository.setUserEmail(null)
             repository.setAuthOnboardingCompleted(false)
             _isAuthCompleted.value = false
+        }
+    }
+
+    fun deleteAccountAndAllData(onComplete: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.clearAllUserAccountAndLocalData()
+            _isGoogleSignedIn.value = false
+            _churchName.value = null
+            _serviceName.value = null
+            _churchEmblem.value = repository.getChurchEmblem()
+            _isAuthCompleted.value = false
+            onComplete(result.isSuccess)
         }
     }
 
@@ -839,15 +866,85 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             _selectedTimezoneId.value = result.currentTimezoneId
             _timezoneSyncResult.value = result
             repository.saveSelectedTimezoneId(result.currentTimezoneId)
+            _locationPrayerState.value = com.example.location.AgpeyaLocationManager.getSavedLocationState(getApplication())
+            loadAlarmSettings()
+            if (_locationPrayerState.value.isLocationBasedEnabled) {
+                syncLocationAndPrayerTimes(useDeviceGps = com.example.location.AgpeyaLocationManager.hasLocationPermission(getApplication()))
+            }
+        } else {
+            refreshScheduledAlarms()
         }
-        refreshScheduledAlarms()
     }
 
     fun setSelectedTimezoneId(tzId: String) {
         _selectedTimezoneId.value = tzId
         repository.saveSelectedTimezoneId(tzId)
-        AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(getApplication())
-        refreshScheduledAlarms()
+        if (_locationPrayerState.value.isLocationBasedEnabled) {
+            val updated = com.example.location.AgpeyaLocationManager.recalculateOfflineForTimezone(
+                context = getApplication(),
+                overrideTimezoneId = tzId
+            )
+            _locationPrayerState.value = updated
+            loadAlarmSettings()
+        } else {
+            AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(getApplication())
+            refreshScheduledAlarms()
+        }
+    }
+
+    fun setLocationBasedTimingEnabled(enabled: Boolean) {
+        com.example.location.AgpeyaLocationManager.setLocationBasedTimingEnabled(getApplication(), enabled)
+        _locationPrayerState.value = com.example.location.AgpeyaLocationManager.getSavedLocationState(getApplication())
+        if (enabled) {
+            syncLocationAndPrayerTimes(useDeviceGps = com.example.location.AgpeyaLocationManager.hasLocationPermission(getApplication()))
+        } else {
+            AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(getApplication())
+            refreshScheduledAlarms()
+        }
+    }
+
+    fun syncLocationAndPrayerTimes(
+        useDeviceGps: Boolean = true,
+        onComplete: ((com.example.location.LocationPrayerState) -> Unit)? = null
+    ) {
+        if (_isLocationSyncing.value) return
+        viewModelScope.launch {
+            _isLocationSyncing.value = true
+            try {
+                val updated = com.example.location.AgpeyaLocationManager.syncLocationAndPrayerTimes(
+                    context = getApplication(),
+                    useDeviceGps = useDeviceGps
+                )
+                _locationPrayerState.value = updated
+                _selectedTimezoneId.value = updated.timezoneId
+                loadAlarmSettings()
+                onComplete?.invoke(updated)
+            } finally {
+                _isLocationSyncing.value = false
+            }
+        }
+    }
+
+    fun selectWorldCity(
+        city: com.example.location.WorldCityPreset,
+        onComplete: ((com.example.location.LocationPrayerState) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _isLocationSyncing.value = true
+            try {
+                val updated = com.example.location.AgpeyaLocationManager.applyWorldCity(
+                    context = getApplication(),
+                    city = city
+                )
+                _locationPrayerState.value = updated
+                _isAutoTimezoneSyncEnabled.value = false
+                _selectedTimezoneId.value = updated.timezoneId
+                loadAlarmSettings()
+                onComplete?.invoke(updated)
+            } finally {
+                _isLocationSyncing.value = false
+            }
+        }
     }
 
     fun setNotificationLeadTimeMinutes(minutes: Int) {

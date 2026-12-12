@@ -1,8 +1,14 @@
 package com.example.ui.components
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import com.example.ui.animation.AgpeyaMotion
-import com.example.ui.animation.pressBounce
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,19 +29,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -58,10 +66,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.alarm.AgpeyaAlarmScheduler
+import com.example.location.AgpeyaLocationManager
+import com.example.location.WorldCityTimezones
 import com.example.localization.AgpeyaStrings
 import com.example.localization.AppLanguage
 import com.example.ui.theme.GoldLight
@@ -92,27 +104,47 @@ fun MultilingualAndNotificationSettings(
     val isQuietHours by viewModel.isQuietHoursEnabled.collectAsState()
     val quietStart by viewModel.quietHoursStartHour.collectAsState()
     val quietEnd by viewModel.quietHoursEndHour.collectAsState()
+    val context = LocalContext.current
     val scheduledAlarms by viewModel.scheduledAlarmsList.collectAsState()
     val upcomingAlarm by viewModel.upcomingAlarm.collectAsState()
+    val locationState by viewModel.locationPrayerState.collectAsState()
+    val isLocationSyncing by viewModel.isLocationSyncing.collectAsState()
 
     val scope = rememberCoroutineScope()
     var isSyncingAlarms by remember { mutableStateOf(false) }
     var syncSuccessMessage by remember { mutableStateOf<String?>(null) }
     var showTimezoneMenu by remember { mutableStateOf(false) }
+    var showCityPickerDialog by remember { mutableStateOf(false) }
 
     val isArabic = lang == AppLanguage.ARABIC || lang == AppLanguage.SYRIAN_ARABIC || lang == AppLanguage.SYRIAC
 
-    // Popular Spiritual & Global Timezone presets
-    val timezonesList = remember {
-        listOf(
-            TimeZone.getDefault().id to (if (isArabic) "التوقيت المحلي التلقائي للجهاز" else "Local Device Default Timezone"),
-            "Africa/Cairo" to (if (isArabic) "القاهرة / المقر البابوي (مصر UTC+2/+3)" else "Cairo / Coptic Patriarchate (UTC+2/+3)"),
-            "Asia/Jerusalem" to (if (isArabic) "القدس الشريف / الأراضي المقدسة" else "Jerusalem / Holy Land (UTC+2/+3)"),
-            "Europe/London" to (if (isArabic) "لندن / غرينتش (UTC+0)" else "London / Greenwich (UTC+0)"),
-            "America/New_York" to (if (isArabic) "نيويورك / التوقيت الشرقي (EST UTC-5)" else "New York / Eastern Time (UTC-5)"),
-            "America/Los_Angeles" to (if (isArabic) "لوس أنجلوس / التوقيت الهادي (PST UTC-8)" else "Los Angeles / Pacific Time (UTC-8)"),
-            "Australia/Sydney" to (if (isArabic) "سيدني / أستراليا (AEST UTC+10)" else "Sydney / Australian Eastern (UTC+10)")
-        )
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        viewModel.syncLocationAndPrayerTimes(useDeviceGps = granted) { updated ->
+            scope.launch {
+                syncSuccessMessage = if (isArabic) {
+                    "✓ تم ضبط المواقيت حسب ${updated.getLocationLabel(true)} (${updated.gmtOffsetLabel})"
+                } else {
+                    "✓ Prayer times synced for ${updated.getLocationLabel(false)} (${updated.gmtOffsetLabel})"
+                }
+                delay(3500)
+                syncSuccessMessage = null
+            }
+        }
+    }
+
+    // Worldwide Timezone presets across continents
+    val timezonesList = remember(isArabic) {
+        val localEntry = TimeZone.getDefault().id to (if (isArabic) "التوقيت المحلي التلقائي للجهاز" else "Local Device Default Timezone")
+        val worldEntries = WorldCityTimezones.globalCities
+            .distinctBy { it.timezoneId }
+            .map { city ->
+                val tz = TimeZone.getTimeZone(city.timezoneId)
+                val offset = com.example.location.AgpeyaSolarCalculator.formatUtcOffset(tz.getOffset(Date().time))
+                city.timezoneId to "${city.displayCityCountry(isArabic)} ($offset)"
+            }
+        listOf(localEntry) + worldEntries
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -428,6 +460,218 @@ fun MultilingualAndNotificationSettings(
                             color = GoldPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Location-Based Automatic Prayer Times & Push Notifications Section
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .border(
+                            width = 1.dp,
+                            color = if (locationState.isLocationBasedEnabled) GoldPrimary.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .padding(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.setLocationBasedTimingEnabled(!locationState.isLocationBasedEnabled)
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = if (locationState.isLocationBasedEnabled) GoldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = if (isArabic) "مواقيت الصلوات حسب الموقع الجغرافي" else "Location-Based Solar Prayer Times",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isArabic) "جلب مواقيت الشروق والظهر والغروب لموقعك وضبط الإشعارات تلقائياً"
+                                    else "Fetch sunrise, solar noon & sunset for your coordinates worldwide",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = locationState.isLocationBasedEnabled,
+                            onCheckedChange = { viewModel.setLocationBasedTimingEnabled(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = GoldPrimary
+                            ),
+                            modifier = Modifier.testTag("location_based_timing_switch")
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Location Summary Strip
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WbSunny,
+                            contentDescription = null,
+                            tint = GoldPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "📍 ${locationState.getLocationLabel(isArabic)} (${locationState.gmtOffsetLabel})",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val dstTag = if (locationState.isDaylightSaving) {
+                                if (isArabic) " • توقيت صيفي (DST)" else " • DST Active"
+                            } else ""
+                            Text(
+                                text = if (isArabic) {
+                                    "الشروق ${locationState.sunriseFormatted} • الظهر ${locationState.solarNoonFormatted} • الغروب ${locationState.sunsetFormatted}$dstTag"
+                                } else {
+                                    "Sunrise ${locationState.sunriseFormatted} • Noon ${locationState.solarNoonFormatted} • Sunset ${locationState.sunsetFormatted}$dstTag"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                color = GoldLight
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Button(
+                            onClick = {
+                                if (AgpeyaLocationManager.hasLocationPermission(context)) {
+                                    viewModel.syncLocationAndPrayerTimes(useDeviceGps = true) { updated ->
+                                        scope.launch {
+                                            syncSuccessMessage = if (isArabic) {
+                                                "✓ تم تحديث الموقع إلى ${updated.getLocationLabel(true)} (${updated.gmtOffsetLabel})"
+                                            } else {
+                                                "✓ Location updated to ${updated.getLocationLabel(false)} (${updated.gmtOffsetLabel})"
+                                            }
+                                            delay(3500)
+                                            syncSuccessMessage = null
+                                        }
+                                    }
+                                } else {
+                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                }
+                            },
+                            enabled = !isLocationSyncing,
+                            colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("gps_refresh_location_btn")
+                        ) {
+                            if (isLocationSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = Color.Black
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.MyLocation,
+                                    contentDescription = null,
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isArabic) "تحديد موقعي (GPS)" else "Detect GPS Location",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black,
+                                maxLines = 1
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { showCityPickerDialog = true },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("choose_world_city_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = null,
+                                tint = GoldPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isArabic) "اختيار دولة / مدينة" else "Choose World City",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    // Exact Alarm Permission notice on Android 12+ if disabled by OS
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !AgpeyaAlarmScheduler.canScheduleExactAlarms(context)) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                }
+                                runCatching { context.startActivity(intent) }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("grant_exact_alarm_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = null,
+                                tint = GoldPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isArabic) "تفعيل دقة التنبيهات الفورية في النظام" else "Allow Exact Prayer Alerts in System",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
@@ -911,5 +1155,28 @@ fun MultilingualAndNotificationSettings(
                 }
             }
         }
+    }
+
+    if (showCityPickerDialog) {
+        GlobalCityPickerDialog(
+            isArabic = isArabic,
+            currentTimezoneId = locationState.timezoneId,
+            currentCityName = if (isArabic) locationState.cityNameAr else locationState.cityNameEn,
+            onCitySelected = { city ->
+                showCityPickerDialog = false
+                viewModel.selectWorldCity(city) { updated ->
+                    scope.launch {
+                        syncSuccessMessage = if (isArabic) {
+                            "✓ تم ضبط مواقيت ${updated.getLocationLabel(true)} (${updated.gmtOffsetLabel})"
+                        } else {
+                            "✓ Prayer times set for ${updated.getLocationLabel(false)} (${updated.gmtOffsetLabel})"
+                        }
+                        delay(3500)
+                        syncSuccessMessage = null
+                    }
+                }
+            },
+            onDismiss = { showCityPickerDialog = false }
+        )
     }
 }

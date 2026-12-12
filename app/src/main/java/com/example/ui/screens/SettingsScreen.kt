@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -213,6 +214,8 @@ fun SettingsScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGroundedSearchDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -2955,6 +2958,56 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Google Play Policy: In-App Account & Data Deletion Card
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !isDeletingAccount) { showDeleteAccountDialog = true }
+                    .testTag("delete_account_data_card")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteForever,
+                        contentDescription = if (lang == AppLanguage.ARABIC) "حذف الحساب والبيانات" else "Delete Account & Data",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (lang == AppLanguage.ARABIC) "حذف الحساب وكافة البيانات" else "Delete Account & All Data",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = if (lang == AppLanguage.ARABIC) {
+                                "حذف حسابك السحابي وسجلات الصلوات والمذكرات من الجهاز نهائياً"
+                            } else {
+                                "Permanently delete cloud account, synced records, and local logs"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = "❯",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(30.dp))
         }
     }
@@ -3061,6 +3114,85 @@ fun SettingsScreen(
         com.example.ui.components.PrivacyPolicyDialog(
             language = lang,
             onDismissRequest = { showPrivacyDialog = false }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        val deleteCredManager = remember { CredentialManager.create(context) }
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeletingAccount) showDeleteAccountDialog = false
+            },
+            modifier = Modifier.testTag("delete_account_confirm_dialog"),
+            title = {
+                Text(
+                    text = if (lang == AppLanguage.ARABIC) "تأكيد حذف الحساب والبيانات" else "Delete Account & All Data?",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            },
+            text = {
+                Text(
+                    text = if (lang == AppLanguage.ARABIC) {
+                        "سيتم حذف حسابك المتزامن على السحابة وجميع سجلات الصلوات والمذكرات من هذا الجهاز نهائياً ولا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟"
+                    } else {
+                        "This will permanently delete your synced cloud account data and all local prayer logs and spiritual notes from this device. This action cannot be undone. Continue?"
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isDeletingAccount,
+                    onClick = {
+                        isDeletingAccount = true
+                        viewModel.deleteAccountAndAllData { success ->
+                            GoogleSignInHelper.signOutGoogle(
+                                credentialManager = deleteCredManager,
+                                scope = coroutineScope,
+                                onSignOutComplete = {
+                                    isDeletingAccount = false
+                                    showDeleteAccountDialog = false
+                                    Toast.makeText(
+                                        context,
+                                        if (success) {
+                                            if (lang == AppLanguage.ARABIC) "تم حذف الحساب وجميع البيانات بنجاح" else "Account and all data permanently deleted"
+                                        } else {
+                                            if (lang == AppLanguage.ARABIC) "تم مسح البيانات المحلية وفصل الحساب" else "Local data cleared and account signed out"
+                                        },
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.testTag("btn_confirm_delete_account")
+                ) {
+                    if (isDeletingAccount) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White
+                        )
+                    } else {
+                        Text(
+                            text = if (lang == AppLanguage.ARABIC) "حذف نهائي" else "Delete Forever",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    enabled = !isDeletingAccount,
+                    onClick = { showDeleteAccountDialog = false },
+                    modifier = Modifier.testTag("btn_cancel_delete_account")
+                ) {
+                    Text(text = if (lang == AppLanguage.ARABIC) "إلغاء" else "Cancel")
+                }
+            }
         )
     }
 

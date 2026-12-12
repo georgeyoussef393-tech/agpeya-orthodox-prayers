@@ -27,14 +27,21 @@
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 
 # Moshi & Retrofit / OkHttp Networking
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
 -keep class com.squareup.moshi.** { *; }
 -keepclassmembers class * {
     @com.squareup.moshi.Json <fields>;
     @com.squareup.moshi.JsonClass *;
 }
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-keep class com.example.location.** { *; }
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn retrofit2.**
 
-# Keep Receivers referenced in AndroidManifest.xml
+# Keep Receivers, Services & Alarms referenced in AndroidManifest.xml or PendingIntents
 -keep class com.example.receiver.** { *; }
+-keep class com.example.service.** { *; }
+-keep class com.example.alarm.** { *; }

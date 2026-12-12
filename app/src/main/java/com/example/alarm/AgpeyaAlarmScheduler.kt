@@ -48,6 +48,7 @@ data class ScheduledPrayerAlarmInfo(
 object AgpeyaAlarmScheduler {
     private const val TAG = "AgpeyaAlarmScheduler"
     const val ACTION_PRAYER_ALARM = "com.example.agpeya.ACTION_PRAYER_ALARM"
+    const val ACTION_MARK_PRAYED_FROM_NOTIFICATION = "com.example.agpeya.ACTION_MARK_PRAYED_FROM_NOTIFICATION"
 
     /**
      * Checks whether the application is currently allowed to schedule exact alarms.
@@ -98,13 +99,8 @@ object AgpeyaAlarmScheduler {
 
     /**
      * Schedules a single canonical prayer alarm using AlarmManager in the user-defined timezone.
-     *
-     * @param context Application or activity context
-     * @param prayerId The canonical prayer to schedule
-     * @param hour Hour of day (0-23) in target timezone
-     * @param minute Minute (0-59) in target timezone
-     * @param timezoneId Optional user-defined timezone ID (e.g. "Africa/Cairo"). If omitted, uses active setting.
-     * @param leadTimeMinutes Optional advance alert minutes. If omitted, uses repository preference.
+     * When location-based timing is enabled and scheduling for tomorrow after a trigger,
+     * automatically recalculates tomorrow's solar time for the user's coordinates and timezone.
      */
     fun scheduleAlarm(
         context: Context,
@@ -112,23 +108,10 @@ object AgpeyaAlarmScheduler {
         hour: Int,
         minute: Int,
         timezoneId: String? = null,
-        leadTimeMinutes: Int? = null
+        leadTimeMinutes: Int? = null,
+        recalculateForTomorrowIfNeeded: Boolean = false
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-
-        val intent = Intent(context, AgpeyaAlarmReceiver::class.java).apply {
-            action = ACTION_PRAYER_ALARM
-            putExtra("EXTRA_PRAYER_CODE", prayerId.code)
-            putExtra("EXTRA_HOUR", hour)
-            putExtra("EXTRA_MINUTE", minute)
-        }
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            prayerId.ordinal,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         // Resolve active target timezone (user-defined or auto-detected)
         val database = AgpeyaDatabase.getDatabase(context)
@@ -142,11 +125,53 @@ object AgpeyaAlarmScheduler {
         val targetTimezone = TimeZone.getTimeZone(activeTzId)
         val effectiveLeadTime = leadTimeMinutes ?: repository.getNotificationLeadTimeMinutes()
 
-        val triggerTimeMillis = calculateNextTriggerTimeMillis(
-            hour = hour,
-            minute = minute,
+        var effectiveHour = hour
+        var effectiveMinute = minute
+        var triggerTimeMillis = calculateNextTriggerTimeMillis(
+            hour = effectiveHour,
+            minute = effectiveMinute,
             targetTimezone = targetTimezone,
             leadTimeMinutes = effectiveLeadTime
+        )
+
+        // If rescheduling for tomorrow under Location Auto mode, compute tomorrow's exact solar time
+        if (recalculateForTomorrowIfNeeded &&
+            com.example.location.AgpeyaLocationManager.isLocationBasedTimingEnabled(context)
+        ) {
+            val tomorrowCoordsTime = com.example.location.AgpeyaLocationManager.getPrayerHourMinuteForDate(
+                context = context,
+                prayerId = prayerId,
+                targetTimezone = targetTimezone,
+                dateMillis = triggerTimeMillis
+            )
+            if (tomorrowCoordsTime != null) {
+                effectiveHour = tomorrowCoordsTime.first
+                effectiveMinute = tomorrowCoordsTime.second
+                val currentSetting = repository.getAlarmSetting(prayerId)
+                repository.saveAlarmSettingLocally(
+                    currentSetting.copy(hour = effectiveHour, minute = effectiveMinute)
+                )
+                triggerTimeMillis = calculateNextTriggerTimeMillis(
+                    hour = effectiveHour,
+                    minute = effectiveMinute,
+                    targetTimezone = targetTimezone,
+                    leadTimeMinutes = effectiveLeadTime
+                )
+            }
+        }
+
+        val intent = Intent(context, AgpeyaAlarmReceiver::class.java).apply {
+            action = ACTION_PRAYER_ALARM
+            putExtra("EXTRA_PRAYER_CODE", prayerId.code)
+            putExtra("EXTRA_HOUR", effectiveHour)
+            putExtra("EXTRA_MINUTE", effectiveMinute)
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            prayerId.ordinal,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         try {

@@ -153,6 +153,24 @@ class AgpeyaRepository(
         dao.clearAllLogs()
     }
 
+    suspend fun clearAllUserAccountAndLocalData(): Result<Unit> = withContext(Dispatchers.IO) {
+        val cloudResult = syncManager.deleteCloudAccountAndData()
+        dao.clearAllLogs()
+        hourlyPrayerDao.clearAll()
+        arrowPrayerDao.clearAllArrowLogs()
+        spiritualNoteDao.clearAllNotes()
+        prefs.edit()
+            .remove("user_email")
+            .remove("user_phone")
+            .remove("user_full_name")
+            .remove("user_church_name")
+            .remove("user_service_name")
+            .remove("user_church_emblem")
+            .remove("auth_onboarding_completed")
+            .apply()
+        cloudResult
+    }
+
     // Language
     fun getSavedLanguage(): AppLanguage {
         val code = prefs.getString("app_language_code", null)

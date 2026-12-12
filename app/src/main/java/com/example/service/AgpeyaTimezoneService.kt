@@ -82,10 +82,24 @@ object AgpeyaTimezoneService {
             // Update repository selected timezone if auto-sync enabled
             if (repository.isAutoTimezoneSyncEnabled()) {
                 repository.saveSelectedTimezoneId(currentTzId)
+                if (com.example.location.AgpeyaLocationManager.isLocationBasedTimingEnabled(context)) {
+                    com.example.location.AgpeyaLocationManager.recalculateOfflineForTimezone(
+                        context = context,
+                        overrideTimezoneId = currentTzId
+                    )
+                } else {
+                    AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(context)
+                }
+            } else {
+                if (com.example.location.AgpeyaLocationManager.isLocationBasedTimingEnabled(context)) {
+                    com.example.location.AgpeyaLocationManager.recalculateOfflineForTimezone(
+                        context = context,
+                        overrideTimezoneId = repository.getSelectedTimezoneId()
+                    )
+                } else {
+                    AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(context)
+                }
             }
-
-            // Reschedule all exact prayer alarms in the newly detected timezone
-            AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(context)
 
             // If triggered by system broadcast (e.g. user flew to another country) and timezone changed, notify user
             if (hasChanged && (isSystemBroadcast || repository.isAutoTimezoneSyncEnabled())) {

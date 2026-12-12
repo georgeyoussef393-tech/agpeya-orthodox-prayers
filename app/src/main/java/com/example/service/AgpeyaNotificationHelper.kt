@@ -77,13 +77,21 @@ object AgpeyaNotificationHelper {
         lang: AppLanguage,
         soundEnabled: Boolean = true,
         vibrateEnabled: Boolean = true,
-        soundId: String = "church_bells"
+        soundId: String = "church_bells",
+        locationSubText: String? = null
     ) {
         createNotificationChannel(context)
 
+        val isArabic = lang == AppLanguage.ARABIC || lang == AppLanguage.SYRIAN_ARABIC || lang == AppLanguage.SYRIAC
         val prayerName = prayerId.getDisplayName(lang)
         val title = AgpeyaStrings.alarmNotificationTitle(prayerName, lang)
         val verseText = prayerId.getKeyVerse(lang)
+        val themeText = prayerId.getSpiritualTheme(lang)
+
+        val resolvedSubText = locationSubText ?: run {
+            val locState = com.example.location.AgpeyaLocationManager.getSavedLocationState(context)
+            "📍 ${locState.getLocationLabel(isArabic)} • ${locState.gmtOffsetLabel}"
+        }
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -97,15 +105,36 @@ object AgpeyaNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val markPrayedIntent = Intent(context, com.example.receiver.AgpeyaAlarmReceiver::class.java).apply {
+            action = com.example.alarm.AgpeyaAlarmScheduler.ACTION_MARK_PRAYED_FROM_NOTIFICATION
+            putExtra("EXTRA_PRAYER_CODE", prayerId.code)
+        }
+        val markPrayedPendingIntent = PendingIntent.getBroadcast(
+            context,
+            prayerId.ordinal + 2000,
+            markPrayedIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val readActionLabel = if (isArabic) "فتح الصلاة" else "Pray Now"
+        val markActionLabel = if (isArabic) "تمت الصلاة ✓" else "Mark Prayed ✓"
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
             .setContentText(verseText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(verseText + "\n\n" + prayerId.getSpiritualTheme(lang)))
+            .setSubText(resolvedSubText)
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("$verseText\n\n$themeText")
+                    .setSummaryText(resolvedSubText)
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
+            .addAction(android.R.drawable.ic_menu_view, readActionLabel, pendingIntent)
+            .addAction(android.R.drawable.checkbox_on_background, markActionLabel, markPrayedPendingIntent)
             .setAutoCancel(true)
 
         if (soundEnabled) {

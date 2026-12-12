@@ -997,6 +997,54 @@ class FirestoreSyncManager(
         settingsListenerRegistration = null
     }
 
+    /**
+     * Permanently deletes the signed-in user's Cloud Firestore records, attempts
+     * Firebase Auth account deletion, and clears local sync preferences.
+     */
+    suspend fun deleteCloudAccountAndData(): Result<Unit> = withContext(Dispatchers.IO) {
+        stopRealtimeListener()
+        return@withContext try {
+            val currentAuth = auth ?: FirebaseAuth.getInstance().also { auth = it }
+            val currentUser = currentAuth.currentUser
+            val db = firestore
+
+            if (db != null && currentUser != null) {
+                val uid = currentUser.uid
+                val userDocRef = db.collection("users").document(uid)
+
+                for (subCollection in listOf("prayer_logs", "arrow_prayer_logs", "settings")) {
+                    val docs = userDocRef.collection(subCollection).get().await()
+                    for (doc in docs.documents) {
+                        doc.reference.delete().await()
+                    }
+                }
+                userDocRef.delete().await()
+            }
+
+            if (currentUser != null) {
+                try {
+                    currentUser.delete().await()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Auth delete fallback to signOut: ${e.message}")
+                    currentAuth.signOut()
+                }
+            }
+
+            prefs.edit().clear().apply()
+            _userEmail.value = null
+            _userPhone.value = null
+            _userFullName.value = null
+            _lastSyncTimestamp.value = 0L
+            _syncStatus.value = SyncStatus.IDLE
+            _syncKey.value = resolveInitialSyncKey()
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting cloud account data", e)
+            Result.failure(e)
+        }
+    }
+
     private fun documentToPrayerLog(doc: DocumentSnapshot): PrayerLogEntity? {
         val prayerCode = doc.getString("prayerCode") ?: return null
         val dateString = doc.getString("dateString") ?: return null

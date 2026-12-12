@@ -122,11 +122,16 @@ fun PrayersScreen(
     val userEmail by viewModel.userEmail.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
     val upcomingAlarm by viewModel.upcomingAlarm.collectAsState()
+    val locationState by viewModel.locationPrayerState.collectAsState()
     var showShareIosDialog by remember { mutableStateOf(false) }
 
     val todayString = AgpeyaRepository.getTodayString()
-    val isAr = lang == AppLanguage.ARABIC
-    val currentHourPrayer = remember { PrayerId.getCurrentPrayerForTime() }
+    val isAr = lang == AppLanguage.ARABIC || lang == AppLanguage.SYRIAN_ARABIC || lang == AppLanguage.SYRIAC
+    val currentHourPrayer = remember(locationState.timezoneId) {
+        val activeHour = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(locationState.timezoneId))
+            .get(java.util.Calendar.HOUR_OF_DAY)
+        PrayerId.getCurrentPrayerForTime(activeHour)
+    }
     val dualDateString = remember(todayString, isAr) {
         com.example.data.coptic.CopticCalendarHelper.getFormattedDualDate(isArabic = isAr)
     }
@@ -625,10 +630,23 @@ fun PrayersScreen(
                                     )
                                 }
                                 Text(
-                                    text = "${nextAlert.formattedTimeInTargetTimezone} (${nextAlert.targetTimezoneDisplayName})${if (nextAlert.isDeviceTimezoneDifferent) " • ${nextAlert.formattedTimeInDeviceTimezone} محلياً" else ""}",
+                                    text = "${nextAlert.formattedTimeInTargetTimezone} (${nextAlert.targetTimezoneDisplayName})${if (nextAlert.isDeviceTimezoneDifferent) " • ${nextAlert.formattedTimeInDeviceTimezone} ${if (isAr) "محلياً" else "local"}" else ""}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (locationState.isLocationBasedEnabled) {
+                                    Text(
+                                        text = if (isAr) {
+                                            "📍 ${locationState.getLocationLabel(true)} • الشروق ${locationState.sunriseFormatted} • الغروب ${locationState.sunsetFormatted}"
+                                        } else {
+                                            "📍 ${locationState.getLocationLabel(false)} • Sunrise ${locationState.sunriseFormatted} • Sunset ${locationState.sunsetFormatted}"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                        color = GoldPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             Box(
                                 modifier = Modifier

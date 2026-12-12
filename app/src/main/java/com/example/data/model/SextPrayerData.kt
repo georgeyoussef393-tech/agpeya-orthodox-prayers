@@ -3,167 +3,65 @@ package com.example.data.model
 import com.example.localization.AppLanguage
 
 /**
- * Full liturgical text of the Sixth Hour Prayer (صلاة الساعة السادسة - صلاة صلب ربنا يسوع المسيح)
- * Purified, unabridged, containing the exact 12 Psalms (53, 56, 60, 62, 66, 69, 83, 84, 85, 86, 90, 92),
- * Gospel of Beatitudes, Litanies of the Cross, and Absolution as provided.
+ * Complete unabridged liturgical text of the Sixth Hour Prayer (صلاة الساعة السادسة),
+ * backed by AgpeyaBookStore (Arabic & English).
  */
 object SextPrayerData {
 
-    fun getSections(lang: AppLanguage): List<PrayerSectionItem> {
-        val list = mutableListOf<PrayerSectionItem>()
+    private val PSALM_KEYS = listOf(
+        "53", "56", "60", "62", "66", "69", "83", "84", "85", "86", "90", "92"
+    )
 
-        // 1. مقدمة كل ساعة
-        list.add(AgpeyaCommonPrayers.getIntroduction(lang))
+    fun getSections(lang: AppLanguage): List<PrayerSectionItem> = buildList {
+        add(AgpeyaCommonPrayers.getIntroduction(lang).copy(id = "sext_intro"))
+        add(AgpeyaCommonPrayers.getThanksgivingPrayer().copy(id = "sext_thanksgiving"))
+        add(AgpeyaCommonPrayers.getPsalm50().copy(id = "sext_psalm50"))
 
-        // 2. صلاة الشكر
-        list.add(AgpeyaCommonPrayers.getThanksgivingPrayer())
-
-        // 3. المزمور الخمسون
-        list.add(AgpeyaCommonPrayers.getPsalm50())
-
-        // 4. بدء صلاة الساعة السادسة
-        list.add(
-            PrayerSectionItem(
-                id = "sext_intro",
+        add(
+            AgpeyaBookStore.sectionItem(
+                id = "sext_opening",
+                sectionKey = "sext_opening",
                 titleAr = "بدء صلاة الساعة السادسة",
                 titleEn = "Beginning of the Sixth Hour Prayer",
-                rubricAr = "تسبحة الساعة السادسة من النهار المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي:",
-                rubricEn = "In the Sixth Hour we commemorate the Crucifixion of our Lord Jesus Christ on the Wood of the Cross for our salvation:",
-                contentAr = """تسبحة الساعة السادسة من النهار المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي.
-من مزامير معلمنا داود النبي، بركاته علينا. آمين.""",
-                contentEn = """The Sixth Hour prayer of the blessed day, I offer to Christ my King and my God, and I beseech Him to forgive me my sins.
-From the Psalms of our father David the prophet, his blessings be with us all. Amen."""
+                rubricAr = "نتذكر في الساعة السادسة صلب رب المجد يسوع المسيح على عود الصليب:",
+                rubricEn = "In the Sixth Hour we commemorate the Crucifixion of our Lord Jesus Christ:"
             )
         )
 
-        // 5. مزامير الساعة السادسة كاملة (١٢ مزموراً)
-        // المجموعة الأولى: المزامير ٥٣، ٥٦، ٦٠، ٦٢
-        list.add(
-            PrayerSectionItem(
-                id = "sext_psalms_part1",
-                titleAr = "مزامير الساعة السادسة (المزامير: ٥٣، ٥٦، ٦٠، ٦٢)",
-                titleEn = "Psalms of the Sixth Hour (Psalms 53, 56, 60, 62)",
-                subtitleAr = "المزمور الثالث والخمسون، السادس والخمسون، الستون، والثاني والستون",
-                subtitleEn = "Psalms 53, 56, 60, and 62",
-                contentAr = """(مزمور ٥٣)
-اللهم باسمك خلصني، وبقوتك احكم لي. استمع يا الله صلاتي، وأنصت إلى كلام فمي. فإن الغرباء قد قاموا علي، والأقوياء طلبوا نفسي. لم يجعلوا الله أمامهم. هوذا الله عوني، والرب ناصر نفسي، يرد الشرور على أعدائي، بحقك استأصلهم. فأذبح لك طائعا، وأعترف لاسمك يا رب فإنه صالح. لأنك من جميع الشدائد نجيتني، وبأعدائي نظرت عيناي. هلليلويا.
+        addAll(AgpeyaPsalmsRegistry.buildPsalmSections("sext", PSALM_KEYS))
 
-(مزمور ٥٦)
-ارحمني يا الله ارحمني، فإنه عليك توكلتْ نفسي. وبظل جناحيك أعتصم، إلى أن يعبر الإثم. أصرخ إلى الله العلي، الإله المحسن إلي. أرسل من السماء فخلصني، وجعل العار على الذين يطأونني. أرسل الله رحمته وحقه، وخلص نفسي من بين الأشبال إذ نمت مضطربا. أسنان أبناء البشر سلاح وسهام، ولسانهم سيف مرهف. اللهم ارتفع على السماوات، وليرتفع مجدك على سائر الأرض. نصبوا لرجلي فخاخا وأحنوا نفسي، حفروا قدام وجهي حفرة فسقطوا فيها. مستعد قلبي يا الله، مستعد قلبي، أسبح وأرتل في تمجيدي. استيقظ يا مجدي، استيقظ أيها المزمار والقيثارة. أنا أستيقظ مبكرا. أعترف لك في الشعوب يا رب، وأرتل لك في الأمم. لأن رحمتك قد عظمت إلى السماوات، وإلى السحاب عدلك. اللهم ارتفع على السماوات، وليرتفع مجدك على سائر الأرض. هلليلويا.
-
-(مزمور ٦٠)
-استمع يا الله طلبتي، وأصغ إلى صلاتي. من أقاصي الأرض صرخت إليك، عندما ضجر قلبي. على الصخرة رفعتني وأرشدتني. صرتَ رجائي، وبرجا حصينا في وجه العدو. فأسكن في مسكنك إلى الدهر، وأستظل بستر جناحيك. لأنك أنت يا الله استمعت صلواتي، أعطيت ميراثا لخائفي اسمك. تزيد الملك أياما على أيامه، وسنينَ على سنيّه. إلى جيل فجيل، ويدوم إلى الأبد قدام الله. رحمتك وحقك يحفظانه. هكذا أرتل لاسمك إلى دهر الدهور، لأفي نذوري يوما فيوما. هلليلويا.
-
-${AgpeyaPsalmsRegistry.formatArabicPsalmWithHeader(62)}""",
-                contentEn = """(1) Psalm 53 (54): Save me, O God, by Your name, and vindicate me by Your strength...
-(2) Psalm 56 (57): Be merciful to me, O God, be merciful to me! For my soul trusts in You...
-(3) Psalm 60 (61): Hear my cry, O God; attend to my prayer...
-(4) Psalm 62 (63): O God, You are my God; early will I seek You; my soul thirsts for You... Alleluia."""
-            )
-        )
-
-        // المجموعة الثانية: المزامير ٦٦، ٦٩، ٨٣، ٨٤
-        list.add(
-            PrayerSectionItem(
-                id = "sext_psalms_part2",
-                titleAr = "مزامير الساعة السادسة (المزامير: ٦٦، ٦٩، ٨٣، ٨٤)",
-                titleEn = "Psalms of the Sixth Hour (Psalms 66, 69, 83, 84)",
-                subtitleAr = "المزمور السادس والستون، التاسع والستون، الثالث والثمانون، والرابع والثمانون",
-                subtitleEn = "Psalms 66, 69, 83, and 84",
-                contentAr = """${AgpeyaPsalmsRegistry.formatArabicPsalmWithHeader(66)}
-
-${AgpeyaPsalmsRegistry.formatArabicPsalmWithHeader(69)}
-
-(مزمور ٨٣)
-ما أحب مساكنك يا رب إله القوات. تشتاق وتذوب نفسي للدخول إلى ديار الرب. قلبي وجسمي قد ابتهجا بالإله الحي. لأن العصفور وجد له بيتا، واليمامة عشا لتضع فيه أفراخها: مذابحك يا رب إله القوات، ملكي وإلهي. طوبى لكافة السكان في بيتك، يسبحونك إلى الأبد. طوبى للرجل الذي نصرته من عندك يا رب. رتب مصاعد في قلبه، في وادي البكاء، في المكان الذي قرره. لأن بركات يعطيها واضع الناموس. يسيرون من قوة إلى قوة. يتجلى إله الآلهة في صهيون. أيها الرب إله القوات استمع صلاتي. أنصت يا إله يعقوب. انظر أيها الإله ناصرنا، واطلع إلى وجه مسيحك. لأن يوما واحدا في ديارك، صالح أفضل من آلاف. اخترت الجلوس على العتبة في بيت إلهي، على السكنى في مظال الخطاة. لأن الرب الإله يحب الرحمة والحق، ويعطي مجدا ونعمة. الرب لا يمنع الخيرات عن السالكين بالدعة. يا رب إله القوات، طوبى للإنسان المتكل عليك. هلليلويا.
-
-(مزمور ٨٤)
-رضيت يا رب عن أرضك. رددت سبي يعقوب. غفرت آثام شعبك. سترت جميع خطاياهم. سكنت كل رجزك. رجعت عن سخط غضبك. ارددنا يا إله خلاصنا، واصرف غضبك عنا. هل إلى الأبد تغضب علينا؟ أو تطيل رجزك إلى جيل فجيل؟ أنت يا الله تعود فتحيينا، وشعبك يفرح بك. أرنا يا رب رحمتك، وأعطنا خلاصك. إني أسمع ما يتكلم به الرب الإله، لأنه يتكلم بالسلام لشعبه ولقديسيه، وللذين رجعوا إليه بكل قلوبهم. لأن خلاصه قريب من خائفيه، ليسكن المجد في أرضنا. الرحمة والحق تلاقيا. البر والسلام تلاثما. الحق من الأرض أشرق، والبر من السماء اطلع. لأن الرب يعطي الخيرات، وأرضنا تعطي ثمرتها. البر أمامه يسبق، ويطبع في الطريق خطواته. هلليلويا.""",
-                contentEn = """(5) Psalm 66 (67): God be merciful to us and bless us...
-(6) Psalm 69 (70): Make haste, O God, to deliver me...
-(7) Psalm 83 (84): How lovely is Your tabernacle, O Lord of hosts!...
-(8) Psalm 84 (85): Lord, You have been favorable to Your land... Alleluia."""
-            )
-        )
-
-        // المجموعة الثالثة: المزامير ٨٥، ٨٦، ٩٠، ٩٢
-        list.add(
-            PrayerSectionItem(
-                id = "sext_psalms_part3",
-                titleAr = "مزامير الساعة السادسة (المزامير: ٨٥، ٨٦، ٩٠، ٩٢)",
-                titleEn = "Psalms of the Sixth Hour (Psalms 85, 86, 90, 92)",
-                subtitleAr = "المزمور الخامس والثمانون، السادس والثمانون، التسعون، والثاني والتسعون",
-                subtitleEn = "Psalms 85, 86, 90, and 92",
-                contentAr = """(مزمور ٨٥)
-أمل يا رب أذنك واستمعني، لأني مسكين وبائس أنا. احفظ نفسي لأني بار، يا إلهي خلص عبدك المتكل عليك. ارحمني يا رب، لأني إليك أصرخ اليوم كله. فرح نفس عبدك، لأني إليك يا رب رفعت نفسي. لأنك أنت يا ربي صالح ووديع، ورحمتك كثيرة لكافة الداعين إليك. أصغ يا رب إلى صلاتي، وانصت إلى صوت طلبتي. في يوم شدتي صرخت إليك فاستجبت لي. فليس لك شبيه في الآلهة يا رب، ولا من يصنع كأعمالك. كل الأمم الذين خلقتهم يأتون ويسجدون أمامك يا رب، ويمجدون اسمك. لأنك أنت عظيم وصانع العجائب، أنت هو الله وحدك. اهدني يا رب في طريقك فأسلك في حقك، ليفرح قلبي عند خوفه من اسمك. أعترف لك أيها الرب إلهي من كل قلبي، وأمجد اسمك إلى الأبد. لأن رحمتك عظيمة علي، وقد نجيت نفسي من الجحيم السفلي. اللهم إن مخالفي الناموس قد قاموا علي، ومجمع الأعزاء طلبوا نفسي، ولم يجعلوك أمامهم. وأنت أيها الرب الإله، أنت رؤوف ورحيم، طويل الأناة، وكثير الرحمة وصادق. انظر إلي وارحمني. أعط عزة لعبدك، وخلص ابن أمتك. اصنع معي آية صالحة، ليرى ذلك مبغضي فيخزوا، لأنك أنت يا رب أعنتني وعزيتني. هلليلويا.
-
-(مزمور ٨٦)
-أساساته في الجبال المقدسة. يحب الرب أبواب صهيون، أفضل من جميع مساكن يعقوب. أعمال مجيدة قيلت عنك يا مدينة الله. أذكر رهاب وبابل عارفتي. هوذا الغرباء وصور وشعب الحبشة، هؤلاء كانوا هناك. صهيون تقول إن إنسانا وإنسانا ولد فيها، وهو العلي الذي أسسها إلى الأبد. الرب يخبر في كتابة الشعوب والرؤساء، هؤلاء الذين ولدوا فيها. لأن سكنى الفرحين جميعهم فيك. هلليلويا.
-
-(مزمور ٩٠)
-الساكن في عون العلي، يستريح في ظل إله السماء. يقول للرب أنت هو ناصري وملجأي، إلهي فأتكل عليه. لأنه ينجيك من فخ الصياد، ومن كلمة مقلقة. في وسط منكبيه يظللك، وتحت جناحيه تعتصم. عدله يحيط بك كالسلاح، فلا تخشى من خوف الليل، ولا من سهم يطير في النهار. ولا من أمر يسلك في الظلمة، ولا من سقطة وشيطان الظهيرة. يسقط عن يسارك ألوف، وعن يمينك ربوات، وأما إليك فلا يقتربون. بل بعينيك تتأمل، ومجازاة الخطاة تبصر. لأنك أنت يا رب رجائي. جعلت العلي ملجأك. فلا تقترب إليك الشرور، ولا تدنو ضربة من مسكنك. لأنه يوصي ملائكته بك، ليحفظوك في سائر طرقك. وعلى أيديهم يحملونك، لئلا تعثر بحجر رجلك. تطأ الأفعى والحية، وتدوس الأسد والتنين. لأنه علي اتكل فأنجيه، أستره لأنه عرف اسمي. يدعوني فأستجيب له. معه أنا في الشدة، أنقذه وأمجده. من طول الأيام أشبعه، وأريه خلاصي. هلليلويا.
-
-(مزمور ٩٢)
-الرب قد ملك ولبس الجلال. لبس الرب القوة وتمنطق بها. لأنه ثبت المسكونة فلن تتزعزع. كرسيك ثابت منذ البدء. وأنت هو منذ الأزل. رفعت الأنهار يا رب. رفعت الأنهار صوتها. ترفع الأنهار صوتها، من صوت مياه كثيرة. عجيبة هي أهوال البحر، وعجيب هو الرب في الأعالي. شهاداتك صادقة جدا. لبيتك ينبغي التقديس يا رب طول الأيام. هلليلويا.""",
-                contentEn = """(9) Psalm 85 (86): Bow down Your ear, O Lord, hear me...
-(10) Psalm 86 (87): His foundation is in the holy mountains...
-(11) Psalm 90 (91): He who dwells in the secret place of the Most High...
-(12) Psalm 92 (93): The Lord reigns, He is clothed with majesty... Alleluia."""
-            )
-        )
-
-        // 6. الإنجيل المقدس (متى ٥: ١-١٦)
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "sext_gospel",
-                titleAr = "إنجيل الساعة السادسة (من بشارة متى ٥: ١-١٦)",
-                titleEn = "The Holy Gospel for the Sixth Hour (Matthew 5:1-16)",
-                subtitleAr = "من إنجيل معلمنا متى البشير (الموعظة على الجبل والتطويبات)",
-                subtitleEn = "According to Saint Matthew (The Beatitudes)",
-                contentAr = """ولما رأى الجموع صعد إلى الجبل، فلما جلس تقدم إليه تلاميذه. ففتح فاه وعلمهم قائلا: طوبى للمساكين بالروح، لأن لهم ملكوت السماوات. طوبى للحزانى، لأنهم يتعزون. طوبى للودعاء، لأنهم يرثون الأرض. طوبى للجياع والعطاش إلى البر، لأنهم يشبعون. طوبى للرحماء، لأنهم يرحمون. طوبى للأنقياء القلب، لأنهم يعاينون الله. طوبى لصانعي السلام، لأنهم أبناء الله يدعون. طوبى للمطرودين من أجل البر، لأن لهم ملكوت السماوات. طوبى لكم إذا عيروكم وطردوكم وقالوا عليكم كل كلمة شريرة، من أجلي، كاذبين. افرحوا وتهللوا لأن أجركم عظيم في السماوات، فإنهم هكذا طردوا الأنبياء الذين قبلكم. أنتم ملح الأرض. ولكن إن فسد الملح فبماذا يملح؟ لا يصلح بعد لشيء، إلا لأن يطرح خارجا ويداس من الناس. أنتم نور العالم. لا يمكن أن تخفى مدينة موضوعة على جبل. ولا يوقدون سراجا ويضعونه تحت المكيال، بل على المنارة فيضيء لجميع الذين في البيت. فليضئ نوركم هكذا قدام الناس، لكي يروا أعمالكم الحسنة، ويمجدوا أباكم الذي في السماوات. والمجد لله دائماً.""",
-                contentEn = """And seeing the multitudes, He went up on a mountain... You are the salt of the earth... You are the light of the world... Glory to God forever. Amen.""",
+                sectionKey = "sext_gospel",
+                titleAr = "إنجيل الساعة السادسة (متى ٥: ١-١٦)",
+                titleEn = "Gospel of the Sixth Hour (Matthew 5:1-16)",
+                subtitleAr = "التطويبات من إنجيل معلمنا متى البشير بركاته علينا. آمين",
+                subtitleEn = "The Beatitudes according to Saint Matthew (5:1-16)",
                 isGospel = true
             )
         )
 
-        // 7. القطع
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "sext_litanies",
-                titleAr = "القطع",
-                titleEn = "The Litanies of the Sixth Hour (Commemoration of the Cross)",
-                rubricAr = "ابتهالات الصليب ومغفرة الخطايا:",
-                rubricEn = "Petitions pleading the merits of the Holy Cross:",
-                contentAr = """1- يا من في اليوم السادس وفي وقت الساعة السادسة، سمرت على الصليب من أجل الخطيئة التي تجرأ عليها أبونا آدم في الفردوس. مزق صك خطايانا أيها المسيح إلهنا وخلصنا. (ذوكصاصي فيلان إثروبيه).
-
-2- أنا صنعت خطية كثرة بغير عدد، أخطأت يا ربي أخطأت، ولست مستحقا أن أرفع عيني إلى السماء من أجل كثرة آثامي. فليس لي من يشابهني في الخطية، لكن بحلمك ارحمني يا ربي، لكي بالتوبة أرفع عيني وأصرخ إليك قائلا: يا إلهي اغفر لي وخلصني. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).
-
-3- بما أننا ليس لنا دالة ولا حجة ولا معذرة من أجل كثرة خطايانا، فنحن بك نتوسل إلى الذي ولد منك يا والدة الإله العذراء، لأن كثيرة هي شفاعتك ومقبولة عند مخلصنا. أيتها الأم الطاهرة، لا ترفضي الخطاة من شفاعتك عنده، لأنه رحيم وقادر على خلاصنا. لأنه تألم من أجلنا لكي ينقذنا. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).""",
-                contentEn = """1- O You, Who on the sixth day and at the sixth hour, were nailed to the cross... (Glory)...
-2- I have committed sins without number... (Now and ever)...
-3- Since we have neither boldness nor excuse because of our many sins... Amen."""
+                sectionKey = "sext_litanies",
+                titleAr = "قطع الساعة السادسة",
+                titleEn = "Litanies of the Sixth Hour"
             )
         )
 
-        // 8. الثلاث تقديسات والطلبة
-        list.add(AgpeyaCommonPrayers.getTrisagion())
+        add(AgpeyaCommonPrayers.getKyrieEleisonAndConcludingSupplication().copy(id = "sext_kyrie_41"))
 
-        // 9. تحليل صلاة الساعة السادسة
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "sext_absolution",
-                titleAr = "تحليل صلاة الساعة السادسة",
-                titleEn = "The Absolution of the Sixth Hour",
-                rubricAr = "شكر على فداء الصليب وطهارة السيرة:",
-                rubricEn = "The prayer of absolution thanking the Lord for the redemption of the Cross:",
-                contentAr = """نشكرك أيها الرب إلهنا يا من وهبتنا أن نجتاز زلة هذا الصباح بسلام، وأتيت بنا إلى منتصف النهار. وجمعتنا إليك لنصلي إليك طائعين. ونسألك أن تبقي صلاتنا لك كذبيحة مقبولة أمامك. وأن تقودنا وتستر علينا من كل الأرواح الشريرة، وتنجينا من كل خطية ظاهرة أو خفية. وأن تثبت أقدامنا في طريق البر والسلام. وأن تعطينا أن نمضي بقية يومنا هذا بغير لوم ولا عثرة لكي نسبحك ونمجدك أيها المسيح إلهنا، لأنك أنت هو مخلصنا وبك يليق المجد والإكرام مع أبيك الصالح وروحك القدوس، الآن وكل أوان وإلى دهر الدهور. آمين.""",
-                contentEn = """We thank You, O Lord our God, Who has enabled us to pass through the weakness of this morning in peace, and brought us to the middle of the day... Amen."""
+                sectionKey = "sext_absolution",
+                titleAr = "تحليل الساعة السادسة",
+                titleEn = "Absolution of the Sixth Hour"
             )
         )
 
-        // 10. ختام كل ساعة
-        list.add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang))
-
-        return list
+        add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang).copy(id = "sext_conclusion"))
     }
 }

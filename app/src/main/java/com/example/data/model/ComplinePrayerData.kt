@@ -3,210 +3,77 @@ package com.example.data.model
 import com.example.localization.AppLanguage
 
 /**
- * Full liturgical text of the Twelfth Hour Prayer (صلاة الساعة الثانية عشرة - صلاة النوم)
- * Purified, unabridged, containing the exact 12 Psalms (129, 130, 131, 132, 133, 136, 137, 140, 141, 145, 146, 147),
- * Gospel of Simeon the Elder (Luke 2:25-32), Litanies of Compline ("هوذا أنا عتيد أن أقف أمام الديان العادل"),
- * Compline Petition, Absolution, and Concluding Prayers.
+ * Complete unabridged liturgical text of the Twelfth Hour / Compline Prayer (صلاة النوم),
+ * backed by AgpeyaBookStore (Arabic & English).
  */
 object ComplinePrayerData {
 
-    fun getSections(lang: AppLanguage): List<PrayerSectionItem> {
-        val list = mutableListOf<PrayerSectionItem>()
+    private val PSALM_KEYS = listOf(
+        "129", "130", "131", "132", "133", "136", "137", "140", "141", "145", "146", "147"
+    )
 
-        // 1. مقدمة كل ساعة
-        list.add(AgpeyaCommonPrayers.getIntroduction(lang))
+    fun getSections(lang: AppLanguage): List<PrayerSectionItem> = buildList {
+        add(AgpeyaCommonPrayers.getIntroduction(lang).copy(id = "compline_intro"))
+        add(AgpeyaCommonPrayers.getThanksgivingPrayer().copy(id = "compline_thanksgiving"))
+        add(AgpeyaCommonPrayers.getPsalm50().copy(id = "compline_psalm50"))
 
-        // 2. صلاة الشكر
-        list.add(AgpeyaCommonPrayers.getThanksgivingPrayer())
-
-        // 3. المزمور الخمسون
-        list.add(AgpeyaCommonPrayers.getPsalm50())
-
-        // 4. بدء صلاة النوم
-        list.add(
-            PrayerSectionItem(
-                id = "compline_intro",
+        add(
+            AgpeyaBookStore.sectionItem(
+                id = "compline_opening",
+                sectionKey = "compline_opening",
                 titleAr = "بدء صلاة النوم (الساعة الثانية عشرة)",
                 titleEn = "Beginning of the Twelfth Hour Prayer (Compline)",
-                rubricAr = "تسبحة النوم المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي:",
-                rubricEn = "In the Twelfth Hour we commemorate the burial of our Savior and the contemplation of the end of our earthly life:",
-                contentAr = """تسبحة النوم المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي.
-من مزامير معلمنا داود النبي، بركاته علينا. آمين.""",
-                contentEn = """The Twelfth Hour prayer of the blessed day, I offer to Christ my King and my God, and I beseech Him to forgive me my sins.
-From the Psalms of our father David the prophet, his blessings be with us all. Amen."""
+                rubricAr = "نتذكر في صلاة النوم دفن السيد المسيح وتأمل نهاية حياتنا الأرضية:",
+                rubricEn = "In the Twelfth Hour we commemorate the burial of our Savior and contemplate eternity:"
             )
         )
 
-        // 5. مزامير صلاة النوم كاملة (١٢ مزموراً)
-        // المجموعة الأولى: المزامير ١٢٩، ١٣٠، ١٣١، ١٣٢
-        list.add(
-            PrayerSectionItem(
-                id = "compline_psalms_part1",
-                titleAr = "مزامير صلاة النوم (المزامير: ١٢٩، ١٣٠، ١٣١، ١٣٢)",
-                titleEn = "Psalms of Compline (Psalms 129, 130, 131, 132)",
-                subtitleAr = "المزمور المائة والتاسع والعشرون، الثلاثون، الحادي وثلاثون، والثاني وثلاثون",
-                subtitleEn = "Psalms 129, 130, 131, and 132",
-                contentAr = """(مزمور ١٢٩)
-من الأعماق صرخت إليك يا رب، يا رب استمع صوتي. لتكن أذناك مصغيتين إلى صوت تضرعي. إن كنت للآثام راصدا يا رب، يا رب من يثبت؟ لأن من عندك المغفرة. من أجل اسمك انتظرتك يا رب، انتظرت نفسي ناموسك. انتظرت نفسي الرب من محروس الصبح إلى الليل. من محروس الصبح فلينتظر إسرائيل الرب. لأن الرحمة من عند الرب، وعظيم هو خلاصه، وهو يفتدي إسرائيل من كل آثامه. هلليلويا.
+        addAll(AgpeyaPsalmsRegistry.buildPsalmSections("compline", PSALM_KEYS))
 
-(مزمور ١٣٠)
-يا رب لم يرتفع قلبي، ولم تستعل عيناي. ولم أسلك في العظائم، ولا في العجائب التي هي أعلى مني. إن كنت لم أتضع لكن رفعت نفسي، فمثل الفطيم من أمه كذلك المجازاة على نفسي. فلينتظر إسرائيل الرب من الآن وإلى الأبد. هلليلويا.
-
-(مزمور ١٣١)
-اذكر يا رب داود وكل دعته. كيف أقسم للرب ونذر لإله يعقوب: إني لا أدخل مسكن بيتي، ولا أصعد على سرير فراشي، ولا أعطي لعيني نوما، ولا لأجفاني نعاسا، ولا راحة لصدغي، إلى أن أجد موضعا للرب، ومسكنا لإله يعقوب. هأنذا قد سمعنا به في أفراتة، ووجدناه في مواضع الغاب. فلندخل إلى مساكنه، ونسجد للموضع الذي وقفت فيه قدماه.
-قم يا رب إلى راحتك، أنت وتابوت موضع قدسك. كهنتك يلبسون البر، وأبرارك يبتهجون. من أجل داود عبدك لا ترد وجهك عن مسيحك.
-أقسم الرب لداود حقا ولا يخلف: من ثمرة بطنك أجلس على كرسيك. إن حفظ بنوك عهدي وشهاداتي التي أعلمهم إياها، فبنوهم أيضا يجلسون على كرسيك إلى الأبد.
-لأن الرب اختار صهيون، ورضيها مسكنا له. هذا هو موضع راحتي إلى أبد الأبد. ههنا أسكن لأني أردته. صيدها أبارك بركة، ومساكينها أشبع خبزا. كهنتها ألبس الخلاص، وأبرارها يبتهجون ابتهاجا. هناك أقيم قرنا لداود، هيأت سراجا لمسيحي. أعداءه ألبس الخزي، وعليه يزهر قدسي. هلليلويا.
-
-(مزمور ١٣٢)
-هوذا ما أحسن وما أحلى أن يسكن الإخوة معا. كالطيب الكائن على الرأس، الذي ينزل على اللحية، لحية هارون، النازل على جيب قميصه. وكندى حرمون المنحدر على جبل صهيون. لأن هناك أمر الرب بالبركة والحياة إلى الأبد. هلليلويا.""",
-                contentEn = """(1) Psalm 129 (130): Out of the depths I have cried to You, O Lord...
-(2) Psalm 130 (131): Lord, my heart is not haughty...
-(3) Psalm 131 (132): Lord, remember David and all his afflictions...
-(4) Psalm 132 (133): Behold, how good and how pleasant it is... Alleluia."""
-            )
-        )
-
-        // المجموعة الثانية: المزامير ١٣٣، ١٣٦، ١٣٧، ١٤٠
-        list.add(
-            PrayerSectionItem(
-                id = "compline_psalms_part2",
-                titleAr = "مزامير صلاة النوم (المزامير: ١٣٣، ١٣٦، ١٣٧، ١٤٠)",
-                titleEn = "Psalms of Compline (Psalms 133, 136, 137, 140)",
-                subtitleAr = "المزمور المائة والثالث والثلاثون، السادس والثلاثون، السابع والثلاثون، والأربعون",
-                subtitleEn = "Psalms 133, 136, 137, and 140",
-                contentAr = """(مزمور ١٣٣)
-ها باركوا الرب يا جميع عبيد الرب، القائمين في بيت الرب، في ديار بيت إلهنا. في الليالي ارفعوا أيديكم إلى القدس، وباركوا الرب. يبارككم الرب من صهيون، الذي خلق السماء والأرض. هلليلويا.
-
-(مزمور ١٣٦)
-على أنهار بابل هناك جلسنا، فبكينا عندما تذكرنا صهيون. على الصفصاف في وسطها علقنا قيثاراتنا. لأنه هناك سألنا الذين سبونا أقوال التسبيح، والذين ساقونا إلى هناك قالوا: رتلوا لنا تسبحة من تسابيح صهيون. كيف نرتل تسبحة الرب في أرض غريبة؟
-إن نسيتك يا أورشليم أنسى يميني. ليلتصق لساني بحنكي إن لم أذكرك. إن لم أفضل أورشليم في طليعة فرحي.
-اذكر يا رب بني أدوم في يوم أورشليم، القائلين: انقضوا انقضوا حتى إلى أساساتها. يا بنت بابل الشقية، طوبى لمن يكافئك مكافأتك التي جازيتنا. طوبى لمن يمسك أطفالك ويدفنهم عند الصخرة. هلليلويا.
-
-(مزمور ١٣٧)
-أعترف لك يا رب من كل قلبي، لأنك استمعت كل كلمات فمي. أمام الملائكة أرتل لك، وأسجد قدام هيكلك المقدس. وأعترف لاسمك على رحمتك وحقك، لأنك قد عظمت اسمك القدوس على الكل. في اليوم الذي أدعوك فيه استجب لي بسرعة. تكثر العناية بنفسي بقوة.
-فليعترف لك يا رب كل ملوك الأرض، لأنهم سمعوا جميع كلمات فمك. وليسبحوا في طرق الرب، لأن مجد الرب عظيم. لأن الرب عال ويعاين المتواضعات، ويعرف المتكبرين من بعد.
-إن سلكت في وسط الشدة تحييني، وعلى رجز الأعداء مددت يدك وخلصتني يمينك. الرب يجازي عني. يا رب رحمتك دائمة إلى الأبد. أعمال يديك يا رب لا تتركها. هلليلويا.
-
-(مزمور ١٤٠)
-يا رب إليك صرخت فاستمع لي. أنصت إلى صوت تضرعي إذا صرخت إليك. لتستقم صلاتي كالبخور قدامك. وليكن رفع يدي كذبيحة مسائية.
-اجعل يا رب حافظا لفمي، وبابا حصينا لشفتي. لا تمل قلبي إلى كلام الشر، ليتعلل بعلل الخطية، مع الناس فاعلي الإثم، ولا أتفق مع مختاريهم. فليؤدبني الصديق برحمة ويوبخني، أما زيت الخاطئ فلا يدهن رأسي. لأن صلاتي أيضا في مسرتهم.
-قد ابتلع أقوياؤهم عند الصخرة. يسمعون كلماتي فإنها استلذت. مثل سمن الأرض المندفق على الأرض، تبددت عظامهم عند الجحيم. لأن إليك يا رب ربي عيني، وعليك توكلت فلا تنزع نفسي. احفظني من الفخ الذي نصبوه لي، ومن شكوك فاعلي الإثم. تسقط الخطاة في شبكتهم، وأكون أنا وحدي حتى أعبر. هلليلويا.""",
-                contentEn = """(5) Psalm 133 (134): Behold, praise the Lord, all you servants of the Lord...
-(6) Psalm 136 (137): By the rivers of Babylon, there we sat down...
-(7) Psalm 137 (138): I will praise You with my whole heart...
-(8) Psalm 140 (141): Lord, I cry out to You; make haste to me!... Alleluia."""
-            )
-        )
-
-        // المجموعة الثالثة: المزامير ١٤١، ١٤٥، ١٤٦، ١٤٧
-        list.add(
-            PrayerSectionItem(
-                id = "compline_psalms_part3",
-                titleAr = "مزامير صلاة النوم (المزامير: ١٤١، ١٤٥، ١٤٦، ١٤٧)",
-                titleEn = "Psalms of Compline (Psalms 141, 145, 146, 147)",
-                subtitleAr = "المزمور المائة والحادي والأربعون، الخامس والأربعون، السادس والأربعون، والسابع والأربعون",
-                subtitleEn = "Psalms 141, 145, 146, and 147",
-                contentAr = """(مزمور ١٤١)
-بصوتي إلى الرب صرخت. بصوتي إلى الرب تضرعت. أسكب أمامه توسلي، وبحزني قدامه أخبر. عند فناء روحي مني أنت تعرف سبلي. في هذا الطريق الذي كنت أسلك فيه أخفوا لي فخا. تأملت عن يميني وأبصرت فلم يكن من يعرفني. ضاع المهرب مني ولم يوجد من يسأل عن نفسي.
-صرخت إليك يا رب وقلت: أنت هو رجائي ونصيبي في أرض الأحياء. أصغ إلى طلبتي فإني قد تذللت جدا. نجني من الذين يضطهدونني لأنهم قد اعتزوا أكثر مني. أخرج من الحبس نفسي، لكي أشكر اسمك يا رب. إياي ينتظر الأبرار حتى تجازيني. هلليلويا.
-
-(مزمور ١٤٥)
-سبحي يا نفسي الرب. أسبح الرب في حياتي، وأرتل لإلهي ما دمت موجودا. لا تتكلوا على الرؤساء ولا على بني البشر، الذين ليس عندهم خلاص. تخرج روحهم فيعودون إلى ترابهم. وفي ذلك اليوم تهلك كافة أفكارهم.
-طوبى لمن إله يعقوب معينه، ورجاؤه على الرب إلهه. الذي صنع السماء والأرض والبحر وكل ما فيها. الحافظ الحق إلى الأبد. الصانع الحكم للمظلومين. المعطي الطعام للجياع.
-الرب يحل المربوطين. الرب يقيم الساقطين. الرب يحكم للعميان. الرب يحب الصديقين. الرب يحفظ الغرباء. يعضد اليتيم والأرملة، ويبيد طريق الخطاة. يملك الرب إلى الأبد، وإلهك يا صهيون من جيل إلى جيل. هلليلويا.
-
-(مزمور ١٤٦)
-سبحوا الرب فإن المزمار جيد. ولإلهنا يلذ التسبيح. الرب يبني أورشليم، ويجمع شتات إسرائيل. يشفي منكسري القلوب، ويضمد جراحاتهم. يحصي كثرة الكواكب، ويعطي جميعها أسماء. عظيم هو ربنا، وعظيمة هي قوته، ولا إحصاء لفهـمه. الرب يرفع الودعاء، ويضع الخطاة إلى الأرض.
-ابتدئوا للرب بالاعتراف. رتلوا لإلهنا بالقيثارة. المجلل السماء بالسحاب، المهيئ للأرض المطر. المنبت العشب على الجبال، والخضرة لخدمة البشر. المعطي البهائم طعامها، وفراخ الغربان التي تدعوه. لا يسر بقوة الخيل، ولا يرضى بساقي الرجل. الرب يرضى بخائفيه، وبالراجين رحمته. هلليلويا.
-
-(مزمور ١٤٧)
-سبحي الرب يا أورشليم. سبحي إلهك يا صهيون. لأنه قوى مغاليق أبوابك. وبارك بنيك فيك. الذي جعل تخومك في سلام، ويشبعك من دسم الحنطة.
-الذي يرسل كلمته إلى الأرض، فيسرع قوله عاجلا جدا. المعطي الثلج كالصوف، والمذري الضباب كالرماد. يلقي جليده مثل الفتات، قدام وجه برده من يثبت؟
-يرسل كلمته فتذيبها. تهب ريحه فتسيل المياه. المخبر يعقوب بكلمته، وإسرائيل بفرائضه وأحكامه. لم يصنع هكذا بكل الأمم، وأحكامه لم يوضحها لهم. هلليلويا.""",
-                contentEn = """(9) Psalm 141 (142): I cry out to the Lord with my voice...
-(10) Psalm 145 (146): Praise the Lord! Praise the Lord, O my soul!...
-(11) Psalm 146 (147:1-11): Praise the Lord! For it is good to sing praises...
-(12) Psalm 147 (147:12-20): Praise the Lord, O Jerusalem!... Alleluia."""
-            )
-        )
-
-        // 6. الإنجيل المقدس (لوقا ٢: ٢٥-٣٢)
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "compline_gospel",
-                titleAr = "إنجيل صلاة النوم (من بشارة لوقا ٢: ٢٥-٣٢)",
-                titleEn = "The Holy Gospel for Compline (Luke 2:25-32)",
-                subtitleAr = "من إنجيل معلمنا لوقا البشير (تسبحة سمعان الشيخ)",
-                subtitleEn = "According to Saint Luke (Canticle of Simeon)",
-                contentAr = """وكان رجل في أورشليم اسمه سمعان. وهذا الرجل كان بارا تقيا، ينتظر تعزية إسرائيل، والروح القدس كان عليه. وكان قد أعلم بوحي من الروح القدس أنه لا يرى الموت قبل أن يعاين مسيح الرب. فأقبل بالروح إلى الهيكل. ولما دخل بالطفل يسوع أبواه، ليصنعا له حسب عادة الناموس. أخذه على ذراعيه وبارك الله وقال:
-الآن تطلق عبدك يا سيد حسب قولك بسلام. لأن عيني قد أبصرتا خلاصك، الذي أعددته قدام جميع الشعوب. نورا تجلى للأمم، ومجدا لشعبك إسرائيل. والمجد لله دائماً.""",
-                contentEn = """Lord, now You are letting Your servant depart in peace, according to Your word; for my eyes have seen Your salvation which You have prepared before the face of all peoples... Glory to God forever. Amen.""",
+                sectionKey = "compline_gospel",
+                titleAr = "إنجيل صلاة النوم (لوقا ٢: ٢٥-٣٢)",
+                titleEn = "Gospel of the Twelfth Hour (Luke 2:25-32)",
+                subtitleAr = "تسبحة سمعان الشيخ من إنجيل معلمنا لوقا البشير",
+                subtitleEn = "Song of Simeon according to Saint Luke (2:25-32)",
                 isGospel = true
             )
         )
 
-        // 7. القطع (٣ قطع)
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "compline_litanies",
-                titleAr = "القطع",
-                titleEn = "The Litanies of Compline (Judgment, Repentance and Hope)",
-                rubricAr = "ابتهالات النوم ومحاسبة النفس وسؤال رحمة الله:",
-                rubricEn = "Compline troparia examining conscience and seeking God's mercy before sleep:",
-                contentAr = """1- هوذا أنا عتيد أن أقف أمام الديان العادل، مرعوبا ومرتعدا من كثرة ذنوبي. لأن العمر المنقضي في الملاهي يستوجب الدينونة. لكن توبي يا نفسي ما دمت في الأرض ساكنة. لأن التراب في القبر لا يسبح، وليس في الموتى من يذكر، ولا في الجحيم من يشكر. بل انهضي من رقاد الغفلة وتضرعي إلى المخلص بالتوبة قائلة: اللهم ارحمني وخلصني. (ذوكصاصي فيلان إثروبيه).
-
-2- لو كان العمر ثابتا، وهذا العالم مؤبدا، لكان لك يا نفسي حجة واضحة. لكن إذا انكشفت أفعالك الرديئة وشرورك القبيحة أمام الديان العادل، فأي جواب تجيبين؟ وأنت على سرير الخطايا منطرحة، وفي إخضاع الجسد متهاونة. أيها المسيح إلهنا، لكرسي حكمك المرهوب أرتعد. ولمجلس دينونتك أجزع. ولنور شعاع لاهوتك أرهب. أنا الشقي المتدنس الراقد على فراشي، المتهاون في حياتي. لكني أتخذ صورة العشار قارعاً صدري وقائلا: اللهم اغفر لي فإني خاطئ. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).
-
-3- أيتها العذراء الطاهرة أسبلي ظلك السريع المعونة على عبدك، وأبعدي أمواج الأفكار الرديئة عني. وأنهضي نفسي المريضة للصلاة والسهر، لأنها استغرقت في سبات عميق. فإنك أم قادرة، رحيمة، معينة، والدة ينبوع الحياة، ملكي وإلهي يسوع المسيح، رجائي. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).""",
-                contentEn = """1- Behold, I am about to stand before the Just Judge... (Glory)...
-2- If life were everlasting and this world perpetual... (Now and ever)...
-3- O Pure Virgin, cast your shadow of swift help upon your servant... Amen."""
+                sectionKey = "compline_litanies",
+                titleAr = "قطع صلاة النوم",
+                titleEn = "Litanies of the Twelfth Hour"
             )
         )
 
-        // 8. طلبة صلاة النوم
-        list.add(
-            PrayerSectionItem(
-                id = "compline_petition",
-                titleAr = "طلبة صلاة النوم",
-                titleEn = "Compline Petition",
-                rubricAr = "صلاة التضرع وحفظ الليل بغير خطية:",
-                rubricEn = "Evening petition for protection and guidance through the night:",
-                contentAr = """تفضل يا رب أن تحفظنا في هذه الليلة بغير خطية.
-مبارك أنت أيها الرب إله آبائنا، ومتزايد بركة، واسمك مملوء مجدا إلى الأبد، آمين.
-فلتكن رحمتك يا رب علينا، كمثل اتكالنا عليك. لأن أعيينا تترجاك. لأنك أنت تعطينا طعامنا في حينه.
-اسمعنا يا الله مخلصنا، يا رجاء أقطار الأرض كلها.
-وأنت يا رب تحفظنا وتنجينا من هذا الجيل وإلى الأبد، آمين.
-مبارك أنت يا رب علمني عدلك. مبارك أنت يا رب فهمني حقوقك. مبارك أنت يا رب أنر لي مبراتك.
-يا رب رحمتك دائمة إلى الأبد. أعمال يديك لا ترفضها. لأنك صرت لي ملجأ من جيل إلى جيل.
-أنا طلبت إلى الرب وقلت: ارحمني وخلص نفسي، فإني أخطأت إليك.
-يا رب إليك لجأت، فخلصني وعلمني أن أصنع مشيئتك، لأنك أنت هو إلهي. وعندك ينبوع الحياة. بنورك يا رب نعاين النور. فلتأت رحمتك للذين يعرفونك، وبرك للمستقيمي القلوب. لك تجب البركة، لك يحق التسبيح. لك ينبغي المجد، أيها الآب والابن والروح القدس، الكائن منذ البدء والآن وكل أوان وإلى دهر الدهور. آمين.
-جيد هو الاعتراف للرب، والترتيل لاسمك أيها العلي. ليخبر برحمتك في الغداة، وبحقك في كل ليلة.""",
-                contentEn = """Vouchsafe, O Lord, to keep us this night without sin... Amen."""
+        add(
+            AgpeyaBookStore.sectionItem(
+                id = "compline_graciously",
+                sectionKey = "compline_graciously",
+                titleAr = "طلبة «تفضل يا رب»",
+                titleEn = "Litany “Graciously accord, O Lord”"
             )
         )
 
-        // 9. الثلاث تقديسات والطلبة
-        list.add(AgpeyaCommonPrayers.getTrisagion())
+        add(AgpeyaCommonPrayers.getTrisagion().copy(id = "compline_trisagion"))
+        add(AgpeyaCommonPrayers.getHailToYou().copy(id = "compline_hail"))
+        add(AgpeyaCommonPrayers.getCreed().copy(id = "compline_creed"))
+        add(AgpeyaCommonPrayers.getKyrieEleisonAndConcludingSupplication().copy(id = "compline_kyrie_41"))
 
-        // 10. تحليل صلاة النوم
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "compline_absolution",
+                sectionKey = "compline_absolution",
                 titleAr = "تحليل صلاة النوم",
-                titleEn = "The Absolution of Compline",
-                rubricAr = "طلب الغفران لخطايا اليوم وسلامة النوم وملاك السلامة:",
-                rubricEn = "The prayer of absolution seeking forgiveness for the day's offenses and peaceful rest:",
-                contentAr = """يا رب جميع ما أخطأنا به إليك في هذا اليوم، إن كان بالفعل أو بالقول أو بالفكر أو بجميع الحواس، فاصفح واغفر لنا من أجل اسمك القدوس، كصالح ومحب للبشر.
-وأنعم علينا اللهم بليلة سالمة، وبهذا النوم طاهرا من كل قلق. وأرسل لنا ملاك السلامة ليحرسنا من كل شر، ومن كل بلية، ومن كل تجربة العدو. بالنعمة والرأفات ومحبة البشر اللواتي لابنك الوحيد ربنا وإلهنا ومخلصنا يسوع المسيح، هذا الذي من قبله المجد والإكرام والعزة تليق بك معه، ومع الروح القدس المحيي المساوي لك، الآن وكل أوان وإلى دهر الدهور. آمين.""",
-                contentEn = """Lord, all our sins committed against You on this day, whether in deed, word, thought, or through any of our senses, pardon and forgive us for the sake of Your holy name, as You are good and Lover of mankind... Amen."""
+                titleEn = "Absolution of the Twelfth Hour"
             )
         )
 
-        // 11. ختام كل ساعة
-        list.add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang))
-
-        return list
+        add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang).copy(id = "compline_conclusion"))
     }
 }

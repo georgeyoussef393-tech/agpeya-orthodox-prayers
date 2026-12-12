@@ -95,6 +95,9 @@ import com.example.ui.viewmodel.AgpeyaViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val intentPrayerCodeState = mutableStateOf<String?>(null)
+    private val intentNavigateToState = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -105,19 +108,34 @@ class MainActivity : ComponentActivity() {
         // Reschedule alarms to ensure precision
         AgpeyaAlarmScheduler.rescheduleAllActiveAlarms(this)
 
-        val prayerCodeFromIntent = intent.getStringExtra("EXTRA_PRAYER_CODE")
+        intentPrayerCodeState.value = intent?.getStringExtra("EXTRA_PRAYER_CODE")
+        intentNavigateToState.value = intent?.getStringExtra("EXTRA_NAVIGATE_TO")
 
         setContent {
             val viewModel: AgpeyaViewModel = viewModel()
             val themeMode by viewModel.themeMode.collectAsState()
+            val pendingPrayerCode by intentPrayerCodeState
+            val pendingNavigateTo by intentNavigateToState
 
             AgpeyaTheme(themeMode = themeMode) {
                 AgpeyaApp(
-                    initialPrayerCode = prayerCodeFromIntent,
+                    initialPrayerCode = pendingPrayerCode,
+                    initialNavigateTo = pendingNavigateTo,
+                    onConsumeIntentExtras = {
+                        intentPrayerCodeState.value = null
+                        intentNavigateToState.value = null
+                    },
                     viewModel = viewModel
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intentPrayerCodeState.value = intent.getStringExtra("EXTRA_PRAYER_CODE")
+        intentNavigateToState.value = intent.getStringExtra("EXTRA_NAVIGATE_TO")
     }
 }
 
@@ -125,6 +143,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AgpeyaApp(
     initialPrayerCode: String? = null,
+    initialNavigateTo: String? = null,
+    onConsumeIntentExtras: () -> Unit = {},
     viewModel: AgpeyaViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -190,9 +210,24 @@ fun AgpeyaApp(
                 )
             }
         )
-        // If opened from prayer alarm notification, open reading immediately
+        // If opened from prayer alarm or timezone notification, route immediately
         initialPrayerCode?.let { code ->
             viewModel.openPrayerReading(PrayerId.fromCode(code))
+        }
+    }
+
+    LaunchedEffect(initialPrayerCode, initialNavigateTo) {
+        var consumed = false
+        initialPrayerCode?.let { code ->
+            viewModel.openPrayerReading(PrayerId.fromCode(code))
+            consumed = true
+        }
+        if (initialNavigateTo == "SETTINGS") {
+            pagerState.animateScrollToPage(4)
+            consumed = true
+        }
+        if (consumed) {
+            onConsumeIntentExtras()
         }
     }
 

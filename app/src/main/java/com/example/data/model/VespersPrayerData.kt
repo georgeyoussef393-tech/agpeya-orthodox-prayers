@@ -3,185 +3,65 @@ package com.example.data.model
 import com.example.localization.AppLanguage
 
 /**
- * Full liturgical text of the Eleventh Hour Prayer (صلاة الساعة الحادية عشرة - صلاة الغروب)
- * Purified, unabridged, containing the exact 12 Psalms (116, 117, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128),
- * Gospel of Luke 4:38-41, 4 Litanies of Vespers, Absolution, and Concluding Prayers.
+ * Complete unabridged liturgical text of the Eleventh Hour / Vespers Prayer (صلاة الغروب),
+ * backed by AgpeyaBookStore (Arabic & English).
  */
 object VespersPrayerData {
 
-    fun getSections(lang: AppLanguage): List<PrayerSectionItem> {
-        val list = mutableListOf<PrayerSectionItem>()
+    private val PSALM_KEYS = listOf(
+        "116", "117", "119", "120", "121", "122", "123", "124", "125", "126", "127", "128"
+    )
 
-        // 1. مقدمة كل ساعة
-        list.add(AgpeyaCommonPrayers.getIntroduction(lang))
+    fun getSections(lang: AppLanguage): List<PrayerSectionItem> = buildList {
+        add(AgpeyaCommonPrayers.getIntroduction(lang).copy(id = "vespers_intro"))
+        add(AgpeyaCommonPrayers.getThanksgivingPrayer().copy(id = "vespers_thanksgiving"))
+        add(AgpeyaCommonPrayers.getPsalm50().copy(id = "vespers_psalm50"))
 
-        // 2. صلاة الشكر
-        list.add(AgpeyaCommonPrayers.getThanksgivingPrayer())
-
-        // 3. المزمور الخمسون
-        list.add(AgpeyaCommonPrayers.getPsalm50())
-
-        // 4. بدء صلاة الغروب
-        list.add(
-            PrayerSectionItem(
-                id = "vespers_intro",
+        add(
+            AgpeyaBookStore.sectionItem(
+                id = "vespers_opening",
+                sectionKey = "vespers_opening",
                 titleAr = "بدء صلاة الغروب (الساعة الحادية عشرة)",
                 titleEn = "Beginning of the Eleventh Hour Prayer (Vespers)",
-                rubricAr = "تسبحة الغروب من النهار المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي:",
-                rubricEn = "In the Eleventh Hour we commemorate the taking down of our Savior's body from the Cross and His burial:",
-                contentAr = """تسبحة الغروب من النهار المبارك، أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لي خطاياي.
-من مزامير معلمنا داود النبي، بركاته علينا. آمين.""",
-                contentEn = """The Eleventh Hour prayer of the blessed day, I offer to Christ my King and my God, and I beseech Him to forgive me my sins.
-From the Psalms of our father David the prophet, his blessings be with us all. Amen."""
+                rubricAr = "نتذكر في صلاة الغروب إنزال جسد المخلص عن الصليب وتكفينه:",
+                rubricEn = "In the Eleventh Hour we commemorate the taking down of Christ's body from the Cross:"
             )
         )
 
-        // 5. مزامير صلاة الغروب كاملة (١٢ مزموراً)
-        // المجموعة الأولى: المزامير ١١٦، ١١٧، ١١٩، ١٢٠
-        list.add(
-            PrayerSectionItem(
-                id = "vespers_psalms_part1",
-                titleAr = "مزامير صلاة الغروب (المزامير: ١١٦، ١١٧، ١١٩، ١٢٠)",
-                titleEn = "Psalms of Vespers (Psalms 116, 117, 119, 120)",
-                subtitleAr = "المزمور المائة والسادس عشر، السابع عشر، التاسع عشر، والعشرون",
-                subtitleEn = "Psalms 116, 117, 119, and 120",
-                contentAr = """(مزمور ١١٦)
-سبحوا الرب يا جميع الأمم، ولتباركه كافة الشعوب. لأن رحمته قد ثبتت علينا، وحق الرب يدوم إلى الأبد. هلليلويا.
+        addAll(AgpeyaPsalmsRegistry.buildPsalmSections("vespers", PSALM_KEYS))
 
-(مزمور ١١٧)
-اعترفوا للرب فإنه صالح، وإن إلى الأبد رحمته. ليقل بيت إسرائيل إنه صالح، وإن إلى الأبد رحمته. ليقل بيت هارون إنه صالح، وإن إلى الأبد رحمته. ليقل خائفو الرب إنه صالح، وإن إلى الأبد رحمته.
-في ضيقتي صرخت إلى الرب، فاستجاب لي في الرحب. الرب عوني فلا أخشى ماذا يصنع بي الإنسان. الرب عوني وأنا أرى بأعدائي. الاتكال على الرب خير من الاتكال على البشر. الرجاء بالرب خير من الرجاء بالرؤساء.
-كل الأمم أحاطوا بي، وباسم الرب انتقمت منهم. أحاطوا بي إحاطة واكتنفوني، وباسم الرب انتقمت منهم. أحاطوا بي مثل النحل حول الشهد، والتهبوا كنار في شوك، وباسم الرب انتقمت منهم. دفعت لأَسقُط والرب عضدني. قوتي وتسبحتي هو الرب وقد صار لي خلاصا.
-صوت التهليل والخلاص في مساكن الأبرار. يمين الرب صنعت قوة، يمين الرب رفعتني، يمين الرب صنعت قوة. لا أموت بل أحيا وأحدث بأعمال الرب. تأديبا أدبني الرب، وإلى الموت لم يسلمني.
-افتحوا لي أبواب البر لكي أدخل فيها وأعترف للرب. هذا هو باب الرب والصديقون يدخلون فيه. أعترف لك يا رب لأنك استجبت لي وكنت لي مخلصا. الحجر الذي رذله البناؤون، هذا صار رأسا للزاوية. من قبل الرب كان هذا، وهو عجيب في أعيننا. هذا هو اليوم الذي صنعه الرب، فلنفرح ونبتهج فيه.
-يا رب خلصنا، يا رب سهل سبلنا. مبارك الآتي باسم الرب. باركناكم من بيت الرب. الله الرب أضاء علينا. رتبوا عيدا في الواصلين إلى قرون المذبح. أنت هو إلهي فأشكرك، إلهي أنت فأرفعك. أعترف لك يا رب لأنك استجبت لي وصرت لي مخلصا. اشكروا الرب فإنه صالح، وإن إلى الأبد رحمته. هلليلويا.
-
-(مزمور ١١٩)
-إليك يا رب صرخت في حزني فاستجبت لي. يا رب نج نفسي من الشفاه الظالمة ومن اللسان الغاش. ماذا تعطى وماذا تزاد أيها اللسان الغاش؟ سهام الأقوياء مرهفة مع جمر البرية. ويل لي فإن غربتي قد طالت، وسكنت في مساكن قيدار. طويلا سكنت نفسي، ومع مبغضي السلام كنت مسالما، وحين كنت أكلمهم كانوا يقاتلونني مجانا. هلليلويا.
-
-(مزمور ١٢٠)
-رفعت عيني إلى الجبال، من حيث يأتي عوني. معونتي من عند الرب الذي صنع السماء والأرض. لا يسلم رجلك للزلل، فما ينعس حارسك. هوذا لا ينعس ولا ينام حارس إسرائيل. الرب يحفظك. الرب يستر عليك على يدك اليمنى. فلا تحرقك الشمس بالنهار ولا القمر بالليل. الرب يحفظك من كل سوء. الرب يحفظ نفسك. الرب يحفظ دخولك وخروجك، من الآن وإلى الأبد. هلليلويا.""",
-                contentEn = """(1) Psalm 116 (117): Praise the Lord, all you Gentiles!...
-(2) Psalm 117 (118): Oh, give thanks to the Lord, for He is good!...
-(3) Psalm 119 (120): In my distress I cried to the Lord...
-(4) Psalm 120 (121): I will lift up my eyes to the hills... Alleluia."""
-            )
-        )
-
-        // المجموعة الثانية: المزامير ١٢١، ١٢٢، ١٢٣، ١٢٤
-        list.add(
-            PrayerSectionItem(
-                id = "vespers_psalms_part2",
-                titleAr = "مزامير صلاة الغروب (المزامير: ١٢١، ١٢٢، ١٢٣، ١٢٤)",
-                titleEn = "Psalms of Vespers (Psalms 121, 122, 123, 124)",
-                subtitleAr = "المزمور المائة والحادي والعشرون، الثاني والعشرون، الثالث والعشرون، والرابع والعشرون",
-                subtitleEn = "Psalms 121, 122, 123, and 124",
-                contentAr = """(مزمور ١٢١)
-فرحت بالقائلين لي إلى بيت الرب نذهب. وقفت أرجلنا في ديارك يا أورشليم. أورشليم المبنية كمدينة متصلة كقطعة واحدة، لأن هناك صعدت القبائل، قبائل الرب، شهادة لإسرائيل، يعترفون لاسم الرب. هناك نُصبت كراسي للقضاء، كراسي لبيت داود.
-اسألوا السلامة لأورشليم، والخصب لمحبيك. ليكن السلام في حصنك والخصب في أبراجك الرصينة. من أجل إخوتي وأقاربي تكلمت بالسلامة من أجلك. ومن أجل بيت الرب إلهنا التمست لك الخيرات. هلليلويا.
-
-(مزمور ١٢٢)
-إليك رفعت عيني يا ساكن السماء. فكما أن عيون العبيد نحو أيدي ساداتهم، وكما أن عيني الأمة نحو يدي سيدتها، كذلك عيوننا نحو الرب إلهنا حتى يتراءف علينا. ارحمنا يا رب ارحمنا، فإننا كثيرا ما امتلأنا هوانا، وكثيرا ما امتلأت نفوسنا من عار المخصبين، وإهانة المستكبرين. هلليلويا.
-
-(مزمور ١٢٣)
-لولا أن الرب كان معنا، ليقل إسرائيل، لولا أن الرب كان معنا عندما قام الناس علينا، لابتلعونا أحياء، عند سخط غضبهم علينا. إذن لغرقنا في الماء، وعبرت نفوسنا السيل. بل عبرت نفوسنا ماء لا نهاية له.
-مبارك الرب الذي لم يسلمنا فريسة لأسنانهم. نجت أنفسنا مثل العصفور من فخ الصيادين. الفخ انكسر ونحن نجونا. عوننا باسم الرب الذي صنع السماء والأرض. هلليلويا.
-
-(مزمور ١٢٤)
-المتوكلون على الرب مثل جبل صهيون. لا يتزعزع إلى الأبد الساكن في أورشليم. الجبال حولها والرب حول شعبه، من الآن وإلى الأبد. الرب لا يترك عصا الخطاة تستقر على نصيب الصديقين، لكيلا يمد الصديقون أيديهم إلى الإثم.
-أحسن يا رب إلى الصالحين، وإلى مستقيمي القلوب. أما الذين يميلون إلى العثرات فلينزعهم الرب مع فاعلي الإثم. والسلام على إسرائيل. هلليلويا.""",
-                contentEn = """(5) Psalm 121 (122): I was glad when they said to me, 'Let us go into the house of the Lord'...
-(6) Psalm 122 (123): Unto You I lift up my eyes...
-(7) Psalm 123 (124): If it had not been the Lord who was on our side...
-(8) Psalm 124 (125): Those who trust in the Lord are like Mount Zion... Alleluia."""
-            )
-        )
-
-        // المجموعة الثالثة: المزامير ١٢٥، ١٢٦، ١٢٧، ١٢٨
-        list.add(
-            PrayerSectionItem(
-                id = "vespers_psalms_part3",
-                titleAr = "مزامير صلاة الغروب (المزامير: ١٢٥، ١٢٦، ١٢٧، ١٢٨)",
-                titleEn = "Psalms of Vespers (Psalms 125, 126, 127, 128)",
-                subtitleAr = "المزمور المائة والخامس والعشرون، السادس والعشرون، السابع والعشرون، والثامن والعشرون",
-                subtitleEn = "Psalms 125, 126, 127, and 128",
-                contentAr = """(مزمور ١٢٥)
-إذا ما رد الرب سبي صهيون صرنا فرحين. حينئذ امتلأ فمُنا فرحا، ولساننا تهليلا. حينئذ يقال في الأمم إن الرب قد عظم الصنيع معهم. عظم الرب الصنيع معنا فصرنا فرحين.
-اردد يا رب سبينا، مثل السيول في الجنوب. الذين يزرعون بالدموع يحصدون بالابتهاج. انطلقوا وهم يبكون حاملين بذورهم. ويعودون بالفرح حاملين أغمارهم. هلليلويا.
-
-(مزمور ١٢٦)
-إن لم يبن الرب البيت، فباطلا تعب البناؤون. وإن لم يحرس الرب المدينة، فباطلا سهر الحراس. باطل هو لكم التبكير. قفوا بعد جلوسكم، يا آكلي خبز الأوجاع. فإنه يعطي أحباءه نوما.
-البنون ميراث من الرب، أجرة ثمرة البطن. كالسهام في يد القوي كذلك أبناء الشبيبة. طوبى للرجل الذي يملأ جعبته منهم. لا يخزون إذا كلموا أعداءهم في الأبواب. هلليلويا.
-
-(مزمور ١٢٧)
-طوبى لجميع الذين يتقون الرب، السالكين في طرقه. تأكل من ثمرة أتعابك، تصير مغبوطا ويكون لك الخير. امرأتك تصير مثل كرمة مخصبة في جوانب بيتك. بنوك مثل غروس الزيتون الجدد حول مائدتك.
-هكذا يبارك الإنسان المتقي للرب. يباركك الرب من صهيون وتبصر خيرات أورشليم جميع أيام حياتك. وترى بني بنيك. والسلام على إسرائيل. هلليلويا.
-
-(مزمور ١٢٨)
-كثيرا ما حاربوني منذ شبابي، ليقل إسرائيل، كثيرا ما حاربوني منذ شبابي، وإنهم لم يقدروا علي. على ظهري جلدني الخطاة، وأطالوا إثمهم. الرب صديق هو، يقطع أعناق الخطاة.
-فليخز وليرتد إلى الوراء كل الذين يبغضون صهيون. ليكونوا كعشب السطوح الذي ييبس قبل أن يقلع. الذي لم يملأ الحاصد منه يده، ولا الذي يجمع الأغمار حضنه. ولم يقل المجتازون إن بركة الرب عليكم. باركناكم باسم الرب. هلليلويا.""",
-                contentEn = """(9) Psalm 125 (126): When the Lord brought back the captivity of Zion...
-(10) Psalm 126 (127): Unless the Lord builds the house...
-(11) Psalm 127 (128): Blessed is every one who fears the Lord...
-(12) Psalm 128 (129): Many a time they have afflicted me from my youth... Alleluia."""
-            )
-        )
-
-        // 6. الإنجيل المقدس (لوقا ٤: ٣٨-٤١)
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "vespers_gospel",
-                titleAr = "إنجيل صلاة الغروب (من بشارة لوقا ٤: ٣٨-٤١)",
-                titleEn = "The Holy Gospel for Vespers (Luke 4:38-41)",
-                subtitleAr = "من إنجيل معلمنا لوقا البشير (شفاء حماة سمعان ومرضى الغروب)",
-                subtitleEn = "According to Saint Luke (Healing at Sunset)",
-                contentAr = """ولما قام من المجمع دخل بيت سمعان، وكانت حماة سمعان محمومة بحمى شديدة، فسألوه من أجلها. فوقف فوقها وانتهر الحمى فتركتها، وفي الحال قامت وصارت تخدمهم. ولما غربت الشمس، كان كل الذين عندهم مرضى بأنواع أمراض كثيرة يقدمونهم إليه، فكان يضع يديه على كل واحد منهم ويشفيهم. وكانت الشياطين تخرج من كثيرين وهي تصرخ وتقول: أنت هو المسيح ابن الله. فكان ينتهرهم ولا يدعهم يتكلمون، لأنهم عرفوه أنه المسيح. والمجد لله دائماً.""",
-                contentEn = """Now He arose from the synagogue and entered Simon’s house... When the sun was setting, all those who had any that were sick with various diseases brought them to Him... Glory to God forever. Amen.""",
+                sectionKey = "vespers_gospel",
+                titleAr = "إنجيل صلاة الغروب (لوقا ٤: ٣٨-٤١)",
+                titleEn = "Gospel of the Eleventh Hour (Luke 4:38-41)",
+                subtitleAr = "شفاء حماة سمعان والمرضى من إنجيل معلمنا لوقا البشير",
+                subtitleEn = "Healing of Simon's Mother-in-Law according to Saint Luke (4:38-41)",
                 isGospel = true
             )
         )
 
-        // 7. القطع (٤ قطع)
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "vespers_litanies",
-                titleAr = "القطع",
-                titleEn = "The Litanies of Vespers (Repentance of the Eleventh Hour)",
-                rubricAr = "ابتهالات المساء والتوبة وقبول المراحم الإلهية:",
-                rubricEn = "Evening supplications pleading for repentance:",
-                contentAr = """1- إذا ما غربت الشمس عن عيني، أشكرك أيها الرب واسألك أن ترزقني راحة الليل بلا خطية. وهذا أطلبه إليك أيها المخلص، فإنك رؤوف وارحمني. (ذوكصاصي فيلان إثروبيه).
-
-2- إن انقضاء عمري قد حضر، ومماتي قد قرب، والممات لا ينقضي، والديان على الأبواب. فاستيقظي يا نفسي من غفلتك وتضرعي إلى الديان بدموع قائلة: يا رب اغفر لي فإني قد أخطأت، ارحمني قبل أن يفرغ شبابي وقوّني. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).
-
-3- يا ديان العوالم أنت هو دياني الديان الحقاني، يا إلهي، إني لا أستطيع أن أرفع عيني إليك من أجل كثرة ذنوبي. فاصنع معي رحمة، يا محب البشر، ونجني لأنك أنت إلهي، فارحمني. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).
-
-4- أيتها الشفيعة في جنس البشر، والدة الإله النقية، الممتلئة نعمة، ابنة داود، اصنعي عنا شفاعة عند المسيح إلهنا، الذي ولدته، لكي يرحمنا ويخلصنا. (كيه نين كيه آ إي كيه إس توس إيه أوناس طون إيه أونون آمين).""",
-                contentEn = """1- If the sun sets from my eyes, I thank You, O Lord... (Glory)...
-2- The end of my life is at hand, and my death approaches... (Now and ever)...
-3- O Judge of the worlds, You are my true Judge... (Now and ever)...
-4- O Advocate of the human race, pure Virgin Mother of God... Amen."""
+                sectionKey = "vespers_litanies",
+                titleAr = "قطع صلاة الغروب",
+                titleEn = "Litanies of the Eleventh Hour"
             )
         )
 
-        // 8. الثلاث تقديسات والطلبة
-        list.add(AgpeyaCommonPrayers.getTrisagion())
+        add(AgpeyaCommonPrayers.getKyrieEleisonAndConcludingSupplication().copy(id = "vespers_kyrie_41"))
 
-        // 9. تحليل صلاة الغروب
-        list.add(
-            PrayerSectionItem(
+        add(
+            AgpeyaBookStore.sectionItem(
                 id = "vespers_absolution",
+                sectionKey = "vespers_absolution",
                 titleAr = "تحليل صلاة الغروب",
-                titleEn = "The Absolution of Vespers",
-                rubricAr = "شكر على اجتياز النهار بسلام وطلب الغفران والليل الهادئ:",
-                rubricEn = "Thanksgiving for passing the day in peace and petition for forgiveness:",
-                contentAr = """نشكرك أيها الرب إلهنا، يا من وهبتنا أن نجتاز زلة هذا اليوم بسلام، وأتيت بنا إلى المساء شاكرين. ونسألك يا إلهنا، أن ترزقنا ليلة هادئة ونوماً سالماً، لكيما إذا استيقظنا باكر نمجدك، ونتلو في صلواتنا قدامك بغير فتور ولا عثرة. ونحن ننتظر مجيئك الثاني، المخوف المملوء مجداً. لكي نكافأ نحن عبدك مع كافة قديسيك، في ملكوتك الأبدي. لأنك أنت هو الديان، ومانح الخيرات، ولك يليق المجد والإكرام، والعزة والسجود، مع الآب الصالح والروح القدس، الآن وكل أوان وإلى دهر الدهور. آمين.""",
-                contentEn = """We thank You, O Lord our God, Who has enabled us to pass through the weakness of this day in peace, and brought us to the evening giving thanks... Amen."""
+                titleEn = "Absolution of the Eleventh Hour"
             )
         )
 
-        // 10. ختام كل ساعة
-        list.add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang))
-
-        return list
+        add(AgpeyaCommonPrayers.getFinalConcludingPrayer(lang).copy(id = "vespers_conclusion"))
     }
 }

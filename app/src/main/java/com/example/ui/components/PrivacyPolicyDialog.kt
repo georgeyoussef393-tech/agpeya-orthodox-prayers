@@ -97,11 +97,12 @@ fun PrivacyPolicyDialog(
                                     3. الأذونات المطلوبة في أندرويد (Permissions):
                                     • الإشعارات (POST_NOTIFICATIONS): لتنبيهك بمواعيد الساعات القانونية للصلوات.
                                     • المنبه المجدول (SCHEDULE_EXACT_ALARM): لضبط مواعيد تنبيهات الصلوات بدقة في منطقتك الزمنية المختارة.
+                                    • الموقع الجغرافي التقريبي (ACCESS_COARSE_LOCATION - اختياري): يُستخدم فقط عند الطلب لحساب أوقات الشروق والظهر والغروب وضبط المنطقة الزمنية لمدينتك؛ ولا يتم تتبع الموقع في الخلفية أو مشاركته مع أي طرف ثالث.
                                     • الاهتزاز (VIBRATE): لإصدار اهتزاز لمسي هادئ أثناء التسبيح والصلوات السهمية.
-                                    • لا يطلب التطبيق أذونات للوصول إلى الصور أو الملفات أو الموقع الجغرافي.
+                                    • لا يطلب التطبيق أذونات للوصول إلى الصور أو الملفات أو تتبع الموقع في الخلفية.
 
-                                    4. حذف البيانات والتواصل مع المطور:
-                                    • يمكنك مسح سجلاتك أو تسجيل الخروج في أي وقت من الإعدادات.
+                                    4. حذف البيانات والحساب والتواصل مع المطور:
+                                    • يمكنك حذف حسابك السحابي وكافة سجلاتك من داخل التطبيق فوراً عبر الإعدادات ← «حذف الحساب وكافة البيانات»، أو طلب الحذف عبر البريد الإلكتروني.
                                     • المطور ومالك التطبيق: جورج يوسف (George Youssef)
                                     • البريد الإلكتروني: $email
                                     • الهاتف / واتساب: $phone
@@ -124,11 +125,12 @@ fun PrivacyPolicyDialog(
                                     3. Android Permissions Explained:
                                     • Notifications (POST_NOTIFICATIONS): To notify you at your scheduled canonical prayer hours.
                                     • Scheduled Alarms (SCHEDULE_EXACT_ALARM): To trigger prayer reminders accurately according to your selected timezone.
+                                    • Approximate Location (ACCESS_COARSE_LOCATION - Optional): Used only when requested to compute local sunrise, solar noon, sunset, and timezone for prayer alerts; never tracked in the background and never shared with third parties.
                                     • Vibration (VIBRATE): For gentle haptic feedback during prayer beads and alerts.
-                                    • No invasive permissions (such as broad storage, contacts, or GPS tracking) are requested.
+                                    • No broad storage, contacts, or background location tracking permissions are requested.
 
-                                    4. Data Control & Developer Contact:
-                                    • You can clear local data or sign out at any time from Settings.
+                                    4. Account Deletion, Data Control & Developer Contact:
+                                    • You can permanently delete your cloud account, synced records, and local logs anytime inside the app under Settings → "Delete Account & All Data", or request deletion by email.
                                     • Owner & Developer: George Youssef
                                     • Email: $email
                                     • Phone / WhatsApp: $phone
