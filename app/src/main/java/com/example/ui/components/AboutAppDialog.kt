@@ -421,9 +421,9 @@ fun AboutAppDialog(
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
                                                 if (language == AppLanguage.ARABIC) {
-                                                    "✝️ أدعوك لاستخدام تطبيق صلوات الأجبية الأرثوذكسية (كتاب السواعي السبع، المزامير، التنبيهات، والصلوات السهمية).\n📱 لفتح التطبيق على الآيفون والكمبيوتر مجاناً:\nhttps://ais-pre-njl23o6fhya5j6qzsynppp-332368260274.europe-west2.run.app\n(على الآيفون افتح الرابط في Safari واضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية»)\nإعداد وتطوير: جورج يوسف (George Youssef)\nالبريد: $email\nهاتف / واتساب: $phone"
+                                                    "✝️ أدعوك لاستخدام تطبيق صلوات الأجبية الأرثوذكسية (كتاب السواعي السبع، المزامير، التنبيهات، والصلوات السهمية).\n📲 لتحميل التطبيق مجاناً من Google Play:\n${AgpeyaStrings.playStoreUrl()}\nإعداد وتطوير: جورج يوسف (George Youssef)\nالبريد: $email\nهاتف / واتساب: $phone"
                                                 } else {
-                                                    "✝️ Discover the Orthodox Agpeya Prayers App (The Seven Canonical Hours, Psalms, and Alarms).\n📱 Open on iPhone & Web for free:\nhttps://ais-pre-njl23o6fhya5j6qzsynppp-332368260274.europe-west2.run.app\n(On iPhone: Open in Safari, tap Share and select 'Add to Home Screen')\nDeveloped by: George Youssef\nEmail: $email\nPhone / WhatsApp: $phone"
+                                                    "✝️ Discover the Orthodox Agpeya Prayers App (The Seven Canonical Hours, Psalms, and Alarms).\n📲 Download for free on Google Play:\n${AgpeyaStrings.playStoreUrl()}\nDeveloped by: George Youssef\nEmail: $email\nPhone / WhatsApp: $phone"
                                                 }
                                             )
                                         }

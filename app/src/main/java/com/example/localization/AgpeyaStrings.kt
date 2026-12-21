@@ -2230,6 +2230,7 @@ object AgpeyaStrings {
     fun developerPhoneNumber(): String = "+20 1222563688"
     fun developerPhoneDialUri(): String = "tel:+201222563688"
     fun developerWhatsAppUri(): String = "https://wa.me/201222563688"
+    fun playStoreUrl(): String = "https://play.google.com/store/apps/details?id=${com.example.BuildConfig.APPLICATION_ID}"
 
     fun callPhoneButton(lang: AppLanguage): String = when (lang) {
         AppLanguage.ARABIC, AppLanguage.SYRIAN_ARABIC, AppLanguage.SYRIAC -> "اتصال هاتفياً"

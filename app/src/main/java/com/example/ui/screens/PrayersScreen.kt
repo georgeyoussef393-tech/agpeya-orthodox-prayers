@@ -241,7 +241,7 @@ fun PrayersScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Share,
-                                            contentDescription = if (lang == AppLanguage.ARABIC) "مشاركة التطبيق للآيفون" else "Share with iPhone",
+                                            contentDescription = if (lang == AppLanguage.ARABIC) "مشاركة التطبيق عبر Google Play" else "Share App on Google Play",
                                             tint = GoldLight
                                         )
                                     }
@@ -367,10 +367,10 @@ fun PrayersScreen(
                                 .background(GoldPrimary.copy(alpha = 0.22f))
                         ) {
                             Icon(
-                                imageVector = Icons.Default.PhoneIphone,
+                                imageVector = Icons.Default.Share,
                                 contentDescription = null,
                                 tint = GoldLight,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
 
@@ -378,13 +378,13 @@ fun PrayersScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (lang == AppLanguage.ARABIC) "مشاركة التطبيق لزملائك (آيفون وأندرويد)" else "Share with iPhone Friends",
+                                text = if (lang == AppLanguage.ARABIC) "مشاركة التطبيق للبركة" else "Share App on Google Play",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = GoldLight
                             )
                             Text(
-                                text = if (lang == AppLanguage.ARABIC) "إرسال رابط البرنامج لفتحه على الآيفون مجاناً" else "Send link to open on iPhone for free",
+                                text = if (lang == AppLanguage.ARABIC) "أرسل رابط Google Play الرسمي للتحميل مجاناً" else "Send the official Google Play link for free",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontSize = 11.sp
